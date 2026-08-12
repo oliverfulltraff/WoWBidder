@@ -1406,10 +1406,21 @@ function mpExitToTitle(){
 }
 function mpGoCreate(){ MP.screen='create'; MP.error=null; render(); }
 function mpGoJoin(){ MP.screen='join'; MP.joinCode=''; MP.error=null; render(); }
+/* Used by discrete actions (class picker buttons) where a full re-render is safe
+   and needed to update the visual selection state. */
 function mpSetField(field, value){
   MP[field] = value;
   if(field==='name'){ myName = value; saveIdentity(); }
   render();
+}
+
+/* Used by text inputs (name, room code) instead — calling render() on every
+   keystroke destroys and recreates the input mid-typing, which kicks focus out
+   after each character. This just updates the underlying value silently and lets
+   the input's own DOM node keep displaying what the user is typing. */
+function mpSetFieldLive(field, value){
+  MP[field] = value;
+  if(field==='name'){ myName = value; saveIdentity(); }
 }
 
 function mpRandomCode(){
@@ -1819,7 +1830,7 @@ function mpRenderNameClassFields(){
   return `
     <div class="mp-field">
       <label>Your name</label>
-      <input type="text" maxlength="18" value="${MP.name||''}" placeholder="Enter a name" oninput="mpSetField('name', this.value)">
+      <input type="text" maxlength="18" value="${MP.name||''}" placeholder="Enter a name" oninput="mpSetFieldLive('name', this.value)">
     </div>
     <div class="mp-field">
       <label>Your class</label>
@@ -1851,7 +1862,7 @@ function mpRenderJoinForm(){
       ${mpRenderNameClassFields()}
       <div class="mp-field">
         <label>Room code</label>
-        <input type="text" maxlength="4" style="text-transform:uppercase;letter-spacing:.2em;font-family:'JetBrains Mono',monospace;" value="${MP.joinCode||''}" placeholder="ABCD" oninput="mpSetField('joinCode', this.value)">
+        <input type="text" maxlength="4" style="text-transform:uppercase;letter-spacing:.2em;font-family:'JetBrains Mono',monospace;" value="${MP.joinCode||''}" placeholder="ABCD" oninput="mpSetFieldLive('joinCode', this.value)">
       </div>
       ${MP.error?`<div class="mp-error">${MP.error}</div>`:''}
       <button class="submit-btn" onclick="mpJoinRoom()">Join Room</button>
