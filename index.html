@@ -1,0 +1,2044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Auction King of Azeroth</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Spectral:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap');
+
+:root{
+  --bg:#100c08;
+  --bg-vignette: radial-gradient(ellipse at 50% -10%, #241a0f 0%, #100c08 55%);
+  --panel:#1c150d;
+  --panel-2:#241b10;
+  --border:#4a3820;
+  --border-bright:#7a5c2e;
+  --gold:#d4a83f;
+  --gold-bright:#f5cf6b;
+  --text:#e9dcc3;
+  --text-dim:#a89878;
+  --poor:#9d9d9d;
+  --common:#ffffff;
+  --uncommon:#1eff00;
+  --rare:#0070dd;
+  --epic:#a335ee;
+  --legendary:#ff8000;
+  --danger:#c1553a;
+  --success:#4caf6d;
+  --radius:10px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg-vignette);
+  color:var(--text);
+  font-family:'Spectral',serif;
+  min-height:100vh;
+  padding:10px 12px 16px;
+}
+.app{max-width:1180px;margin:0 auto;}
+h1,h2,h3{font-family:'Cinzel',serif;margin:0;letter-spacing:.02em;}
+.eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);opacity:.85;}
+button{font-family:'Spectral',serif;cursor:pointer;}
+button:focus-visible, input:focus-visible{outline:2px solid var(--gold-bright); outline-offset:2px;}
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:var(--border-bright);border-radius:8px;}
+
+.masthead{text-align:center;padding-bottom:18px;border-bottom:1px solid var(--border);margin-bottom:22px;}
+.masthead h1{font-size:clamp(28px,4vw,42px);color:var(--gold-bright);text-shadow:0 0 18px rgba(212,168,63,.25);}
+.masthead .sub{color:var(--text-dim);font-size:14px;margin-top:6px;font-style:italic;}
+.ledger{display:flex;justify-content:center;gap:28px;margin-top:14px;flex-wrap:wrap;}
+.ledger .stat{text-align:center;}
+.ledger .stat .n{font-family:'JetBrains Mono',monospace;font-size:20px;color:var(--gold-bright);font-weight:700;}
+.ledger .stat .l{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-dim);}
+
+/* Slim always-visible in-game header (kept compact so it never eats scroll budget) */
+.topbar{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;padding:6px 10px;border-bottom:1px solid var(--border);margin-bottom:8px;font-size:12.5px;}
+.topbar-title{font-family:'Cinzel',serif;color:var(--gold-bright);font-size:14px;letter-spacing:.02em;}
+.topbar-stat{color:var(--text-dim);font-family:'JetBrains Mono',monospace;font-size:12px;}
+.topbar-stat b{color:var(--gold-bright);font-weight:700;}
+
+.career-banner{max-width:520px;margin:0 auto 14px;text-align:center;background:var(--panel);border:1px solid var(--gold);border-radius:10px;padding:10px 16px;font-size:13px;color:var(--text);}
+.career-banner b{color:var(--gold-bright);}
+.reset-link{display:inline-block;margin-top:6px;background:none;border:none;color:var(--text-dim);font-size:11px;text-decoration:underline;padding:0;}
+.reset-link:hover{color:var(--gold-bright);}
+.reset-locked{margin-top:6px;font-size:11px;color:var(--text-dim);font-style:italic;}
+.class-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:24px;}
+
+/* ---------- Multiplayer ---------- */
+.mp-entry{text-align:center;margin-top:18px;}
+.mp-entry-btn{background:transparent;border:1px solid var(--border-bright);color:var(--text);border-radius:8px;padding:10px 20px;font-size:13px;}
+.mp-entry-btn:hover{border-color:var(--gold);color:var(--gold-bright);}
+.mp-menu-row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:10px;}
+.mp-big-btn{background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--border-bright);color:var(--gold-bright);border-radius:10px;padding:18px 26px;font-size:15px;font-family:'Cinzel',serif;min-width:200px;}
+.mp-big-btn:hover{border-color:var(--gold);transform:translateY(-2px);}
+.mp-back-btn{display:block;margin:18px auto 0;background:none;border:none;color:var(--text-dim);font-size:12.5px;text-decoration:underline;}
+.mp-back-btn:hover{color:var(--gold-bright);}
+.mp-form{max-width:400px;margin:0 auto;text-align:center;}
+.mp-field{margin-bottom:16px;text-align:left;}
+.mp-field label{display:block;font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;}
+.mp-field input{width:100%;background:var(--bg);border:1px solid var(--border-bright);color:var(--gold-bright);font-family:'Spectral',serif;font-size:15px;border-radius:6px;padding:9px 10px;}
+.mp-class-picker{display:flex;flex-wrap:wrap;gap:6px;}
+.mp-class-chip{flex:1;min-width:90px;background:var(--panel-2);border:1px solid var(--border);color:var(--text-dim);border-radius:6px;padding:8px 6px;font-size:12px;}
+.mp-class-chip.active{border-color:var(--gold);color:var(--gold-bright);background:rgba(212,168,63,.1);}
+.mp-error{color:var(--danger);font-size:12.5px;margin-bottom:10px;}
+.mp-seats{max-width:400px;margin:0 auto;display:flex;flex-direction:column;gap:8px;}
+.mp-seat{display:flex;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:13.5px;}
+.mp-seat.empty{color:var(--text-dim);font-style:italic;justify-content:center;}
+.mp-seat.bot{border-style:dashed;}
+.mp-remove-btn{background:none;border:none;color:var(--text-dim);font-size:14px;cursor:pointer;}
+.mp-remove-btn:hover{color:var(--danger);}
+.mp-host-controls{display:flex;gap:12px;justify-content:center;align-items:center;margin-top:18px;flex-wrap:wrap;}
+.mp-quick-btn{background:var(--panel-2);border:1px solid var(--border-bright);color:var(--text);border-radius:8px;padding:10px 18px;font-size:13px;}
+.mp-quick-btn:hover{border-color:var(--gold);color:var(--gold-bright);}
+
+.class-card{background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--border);border-radius:var(--radius);padding:20px;text-align:left;color:var(--text);transition:.18s;}
+.class-card:hover, .class-card:focus-visible{border-color:var(--gold);transform:translateY(-3px);}
+.class-card .icon{font-size:30px;}
+.class-card h3{color:var(--gold-bright);margin-top:8px;font-size:18px;}
+.class-card .race{color:var(--text-dim);font-size:12px;text-transform:uppercase;letter-spacing:.1em;margin-top:2px;}
+.class-card .ability{margin-top:12px;font-size:13px;color:var(--text);}
+.class-card .ability b{color:var(--gold);}
+.class-card .desc{font-size:12.5px;color:var(--text-dim);margin-top:6px;line-height:1.45;}
+
+.stage-wrap{background:radial-gradient(ellipse at 50% 15%, #2a1e10 0%, #170f08 70%);border:1px solid var(--border);border-radius:14px;padding:10px 12px 12px;margin-top:8px;text-align:center;position:relative;}
+.round-tag{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);letter-spacing:.1em;}
+.stage-name{font-family:'Cinzel',serif;font-size:16px;color:var(--gold-bright);margin:2px 0 4px;}
+.clue{font-style:italic;color:var(--gold-bright);font-size:12.5px;margin:2px auto 4px;max-width:560px;min-height:0;}
+.crier{font-style:italic;color:var(--text-dim);font-size:11px;margin:0 auto 8px;max-width:560px;}
+.hint-box{margin:0 auto 14px;max-width:600px;font-size:13px;color:var(--gold-bright);background:rgba(212,168,63,.08);border:1px dashed var(--border-bright);border-radius:8px;padding:8px 14px;}
+
+.tier-legend{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--text-dim);}
+.tier-legend .chip{display:flex;align-items:center;gap:5px;}
+.tier-legend .dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+
+.lot-grid{display:grid;gap:4px;background:#0b0805;border:1px solid var(--border);border-radius:10px;padding:8px;max-width:460px;max-height:40vh;overflow-y:auto;overflow-x:hidden;margin:0 auto;}
+.lot-cell{position:relative;border-radius:7px;border:2px solid var(--cell-color,var(--border));background:linear-gradient(160deg,#2a2013,#160f08);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;gap:1px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35);}
+.lot-cell:hover{filter:brightness(1.12);}
+.lot-cell .mini-icon{display:flex;align-items:center;justify-content:center;z-index:2;flex:1;min-height:0;}
+.lot-cell .mini-icon svg{width:62%;height:62%;max-width:40px;max-height:40px;}
+.lot-cell .cell-label{z-index:2;background:rgba(8,6,3,.55);border-radius:4px;padding:1px 4px;max-width:100%;}
+.lot-cell .cell-name{font-size:10.5px;color:var(--gold-bright);text-align:center;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.lot-cell .cell-value{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-dim);text-align:center;}
+.lot-cell .cell-hint{font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--gold);text-align:center;opacity:.9;}
+.lot-cell .tier-dot{position:absolute;bottom:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--cell-color,var(--border));z-index:2;box-shadow:0 0 3px var(--cell-color,transparent);}
+
+/* Fog: a calm, static scrim once anything is glimpsed (so revealed content stays legible);
+   only fully-hidden cells get a slow, gentle breathing shimmer for atmosphere. */
+.lot-cell .fog{
+  position:absolute;inset:0;z-index:3;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(233,220,195,.09), transparent 65%),
+    linear-gradient(160deg, rgba(30,22,14,.95) 0%, rgba(12,9,5,.98) 100%);
+  opacity:var(--fog-op,1);
+  transition:opacity .6s ease;
+}
+.lot-cell .fog.hidden-mist{animation:mistBreathe 3.4s ease-in-out infinite;}
+@keyframes mistBreathe{0%,100%{opacity:1;}50%{opacity:.86;}}
+
+.lot-summary{display:flex;justify-content:center;gap:22px;margin-top:6px;flex-wrap:wrap;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);}
+.result-banner{margin-top:8px;text-align:center;font-family:'Cinzel',serif;font-size:14px;color:var(--gold-bright);min-height:0;}
+.early-win-banner{font-family:'Cinzel',serif;font-size:16px;color:#ff9d7a;text-shadow:0 0 10px rgba(193,85,58,.5);margin-bottom:6px;letter-spacing:.03em;}
+.delta.profit{color:var(--success);}
+.delta.loss{color:var(--danger);}
+
+.bid-history{margin-top:8px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;max-width:600px;max-height:120px;overflow-y:auto;margin-left:auto;margin-right:auto;}
+.bid-history-title{font-family:'Cinzel',serif;font-size:11.5px;color:var(--gold-bright);margin-bottom:4px;text-align:center;letter-spacing:.03em;}
+.bid-history table{width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;font-size:11px;}
+.bid-history th{color:var(--text-dim);font-weight:600;text-align:center;padding:2px 5px;border-bottom:1px solid var(--border);font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;}
+.bid-history td{text-align:center;padding:3px 5px;color:var(--text);}
+.bid-history td.stage-col{text-align:left;color:var(--text-dim);font-style:italic;font-size:10px;}
+.bid-history td.leader{color:var(--gold-bright);font-weight:700;}
+.bid-history td.me-col{border-left:1px solid var(--border);border-right:1px solid var(--border);}
+.bid-history tr:nth-child(even){background:rgba(255,255,255,.02);}
+
+.bidders-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px;}
+@media (max-width:760px){.bidders-row{grid-template-columns:repeat(2,1fr);}}
+.bidder-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:8px 6px;text-align:center;position:relative;}
+.bidder-card.me{border-color:var(--gold);box-shadow:0 0 14px rgba(212,168,63,.15);}
+.bidder-card .icon{font-size:18px;}
+.bidder-card .name{font-size:11px;font-weight:600;margin-top:2px;color:var(--text);}
+.bidder-card .role{font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.06em;}
+.bidder-card .gold{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--gold-bright);margin-top:4px;}
+.bidder-card .bid-state{margin-top:4px;font-size:10.5px;min-height:14px;color:var(--text-dim);}
+.bidder-card .bid-state.win{color:var(--success);font-weight:700;}
+.cashback-tag{display:block;color:var(--success);font-family:'JetBrains Mono',monospace;font-size:10px;}
+.cashback-tag.none{color:var(--text-dim);font-style:italic;}
+.thinking{display:inline-block;}
+.thinking::after{content:'...';animation:dots 1.2s steps(4,end) infinite;}
+@keyframes dots{0%,20%{content:'.';}40%{content:'..';}60%,100%{content:'...';}}
+
+.controls{margin-top:10px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px 14px;}
+.controls .row{display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between;}
+
+/* ---------- Bid panel ---------- */
+.bid-panel{max-width:520px;margin:0 auto;text-align:center;}
+.bid-panel-label{font-size:10.5px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.1em;font-family:'JetBrains Mono',monospace;}
+.bid-readout{display:flex;align-items:baseline;justify-content:center;gap:5px;margin:2px 0 0;}
+.bid-readout .coin{font-size:20px;filter:drop-shadow(0 0 6px rgba(212,168,63,.5));}
+.bid-amount-input{
+  background:transparent;border:none;border-bottom:2px solid var(--border-bright);
+  color:var(--gold-bright);font-family:'JetBrains Mono',monospace;font-weight:700;
+  font-size:clamp(26px,5vw,34px);text-align:center;width:8ch;padding:1px 0;
+  transition:border-color .15s;
+}
+.bid-amount-input:focus{outline:none;border-color:var(--gold);}
+.bid-suffix{font-family:'JetBrains Mono',monospace;font-size:clamp(16px,3vw,20px);color:var(--gold-bright);font-weight:700;}
+.bid-of-max{font-size:10.5px;color:var(--text-dim);margin-bottom:4px;}
+.bid-risk{display:inline-block;font-family:'Cinzel',serif;font-size:11.5px;letter-spacing:.05em;padding:2px 12px;border-radius:20px;margin-bottom:8px;border:1px solid currentColor;}
+.bid-floor-note{font-size:10.5px;color:var(--danger);margin-bottom:8px;font-style:italic;}
+.early-win-note{font-size:10.5px;color:#e08a3e;margin-bottom:8px;font-style:italic;}
+
+.bid-slider-row{margin-bottom:8px;}
+input[type=range].bid-slider{
+  -webkit-appearance:none;appearance:none;width:100%;height:14px;border-radius:9px;
+  background:linear-gradient(to right, var(--gold-bright) 0%, var(--gold-bright) var(--fill,0%), #2a2015 var(--fill,0%), #2a2015 100%);
+  outline:none;cursor:pointer;margin:4px 0;
+}
+input[type=range].bid-slider::-webkit-slider-thumb{
+  -webkit-appearance:none;width:24px;height:24px;border-radius:50%;margin-top:0;
+  background:radial-gradient(circle at 35% 32%, var(--gold-bright), var(--gold) 70%);
+  border:2px solid #1a1206;box-shadow:0 0 0 3px rgba(212,168,63,.25),0 2px 6px rgba(0,0,0,.5);
+  cursor:pointer;
+}
+input[type=range].bid-slider::-moz-range-track{background:transparent;height:14px;border-radius:9px;}
+input[type=range].bid-slider::-moz-range-progress{background:var(--gold-bright);height:14px;border-radius:9px 0 0 9px;}
+input[type=range].bid-slider::-moz-range-thumb{
+  width:24px;height:24px;border-radius:50%;
+  background:radial-gradient(circle at 35% 32%, var(--gold-bright), var(--gold) 70%);
+  border:2px solid #1a1206;box-shadow:0 0 0 3px rgba(212,168,63,.25),0 2px 6px rgba(0,0,0,.5);
+  cursor:pointer;
+}
+
+.bid-quick-row{display:flex;gap:6px;margin-bottom:6px;}
+.bid-quick-btn{
+  flex:1;min-height:38px;background:var(--panel-2);border:1px solid var(--border-bright);
+  color:var(--text);border-radius:8px;font-family:'JetBrains Mono',monospace;font-size:12.5px;
+  font-weight:600;transition:.12s;
+}
+.bid-quick-btn:hover{border-color:var(--gold);color:var(--gold-bright);transform:translateY(-1px);}
+.bid-quick-btn:active{transform:translateY(0) scale(.96);}
+.bid-quick-btn.all-in{background:linear-gradient(180deg,#3a2412,#241608);border-color:var(--danger);color:#ff9d7a;}
+.bid-quick-btn.all-in:hover{border-color:#ff9d7a;color:#ffb89b;}
+
+.bid-nudge-row{display:flex;gap:6px;margin-bottom:10px;}
+.bid-nudge-btn{
+  flex:1;min-height:34px;background:transparent;border:1px solid var(--border);
+  color:var(--text-dim);border-radius:8px;font-family:'JetBrains Mono',monospace;font-size:12px;
+  transition:.12s;
+}
+.bid-nudge-btn:hover{border-color:var(--gold-bright);color:var(--gold-bright);}
+.bid-nudge-btn:active{transform:scale(.95);}
+
+.bid-submit-btn{
+  width:100%;background:linear-gradient(180deg,var(--gold-bright),var(--gold));color:#1a1206;
+  font-weight:700;border:none;border-radius:10px;padding:12px 22px;font-size:15px;
+  letter-spacing:.03em;font-family:'Cinzel',serif;box-shadow:0 4px 0 #8a691f,0 6px 14px rgba(0,0,0,.4);
+  transition:transform .08s, box-shadow .08s;
+}
+.bid-submit-btn:hover{filter:brightness(1.06);}
+.bid-submit-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #8a691f,0 2px 6px rgba(0,0,0,.4);}
+.bid-submit-btn.all-in-glow{animation:allInPulse 1.1s ease-in-out infinite;}
+@keyframes allInPulse{0%,100%{box-shadow:0 4px 0 #8a691f,0 6px 14px rgba(0,0,0,.4),0 0 0 rgba(193,85,58,0);}50%{box-shadow:0 4px 0 #8a691f,0 6px 14px rgba(0,0,0,.4),0 0 24px rgba(193,85,58,.55);}}
+
+.next-btn{background:transparent;border:1px solid var(--gold);color:var(--gold-bright);border-radius:8px;padding:10px 22px;font-size:13.5px;min-height:42px;}
+.next-btn:hover{background:rgba(212,168,63,.1);}
+.next-btn:disabled{opacity:.4;cursor:not-allowed;}
+.transition-msg{font-style:italic;color:var(--gold-bright);margin-bottom:8px;font-size:13px;}
+.submit-btn{background:linear-gradient(180deg,var(--gold-bright),var(--gold));color:#1a1206;font-weight:700;border:none;border-radius:10px;padding:14px 24px;font-size:15px;letter-spacing:.03em;font-family:'Cinzel',serif;min-height:48px;}
+.submit-btn:hover{filter:brightness(1.08);}
+.submit-btn:disabled{opacity:.4;cursor:not-allowed;}
+
+@media (prefers-reduced-motion:reduce){ .bid-submit-btn.all-in-glow{animation:none;} }
+
+.log{margin-top:18px;max-height:150px;overflow-y:auto;font-size:12.5px;color:var(--text-dim);border-top:1px solid var(--border);padding-top:10px;}
+.log .entry{margin-bottom:5px;}
+.log .entry b{color:var(--gold-bright);}
+
+
+.standings{margin-top:20px;}
+.standing-row{display:flex;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-bottom:8px;}
+.standing-row.first{border-color:var(--gold);box-shadow:0 0 14px rgba(212,168,63,.18);}
+.standing-row .rank{font-family:'Cinzel',serif;color:var(--gold-bright);width:28px;}
+.standing-row .who{flex:1;text-align:left;padding-left:10px;}
+.standing-row .net{font-family:'JetBrains Mono',monospace;color:var(--gold-bright);}
+.final-msg{text-align:center;margin-top:20px;font-size:15px;color:var(--text-dim);font-style:italic;}
+.restart-btn{display:block;margin:26px auto 0;}
+
+@media (prefers-reduced-motion:reduce){ .fog{animation:none;} }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<!-- ============================================================
+     FIREBASE SETUP — fill this in before hosting this file.
+     ------------------------------------------------------------
+     1. Go to https://console.firebase.google.com -> Add project
+        (the free "Spark" plan is enough for this).
+     2. In your new project: Build -> Realtime Database -> Create
+        Database -> start in TEST MODE (see the rules note below).
+     3. Project settings (gear icon) -> General -> "Your apps" ->
+        Add app -> Web (</> icon) -> register it (no hosting setup
+        needed) -> copy the firebaseConfig object it shows you.
+     4. Paste it into FIREBASE_CONFIG below, replacing the example.
+
+     SECURITY NOTE: this game has no login system, so the simplest
+     working rule set is fully public read/write on the database —
+     meaning anyone with your database URL could read or overwrite
+     any room's data if they went looking for it. That's an
+     accepted tradeoff for a casual trust-based party game (same
+     spirit as the "no cheat-proofing" note in-game), NOT something
+     you'd want for anything sensitive. In Realtime Database ->
+     Rules, set:
+       { "rules": { ".read": true, ".write": true } }
+     ============================================================ -->
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
+<script>
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDqjkmQkA2-uFV7VjxTNicoBGGAQxehJ78",
+  authDomain: "wowbidder-d6c22.firebaseapp.com",
+  databaseURL: "https://wowbidder-d6c22-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "wowbidder-d6c22",
+  storageBucket: "wowbidder-d6c22.firebasestorage.app",
+  messagingSenderId: "33013998319",
+  appId: "1:33013998319:web:bcade926bebeb28f95711a",
+};
+let fbApp = null, fbDb = null;
+try{
+  if(FIREBASE_CONFIG.apiKey !== "YOUR_API_KEY"){
+    fbApp = firebase.initializeApp(FIREBASE_CONFIG);
+    fbDb = firebase.database();
+  }
+} catch(e){ console.warn('Firebase not configured yet:', e); }
+</script>
+
+<script>
+/* ============ DATA ============ */
+const CLASSES = {
+  rogue:   {key:'rogue',   name:'Rogue',   race:'Night Elf', icon:'🗡️', ability:"Appraiser's Eye",
+            desc:"Each stage, the fog burns away from one more item ahead of schedule — by the final call you'll know several items completely before anyone else."},
+  priest:  {key:'priest',  name:'Priest',  race:'Human',     icon:'✨', ability:"Mind Sight",
+            desc:"Each stage, glimpse a rival's mind and learn exactly what they're about to bid."},
+  hunter:  {key:'hunter',  name:'Hunter',  race:'Tauren',    icon:'🏹', ability:"Keen Senses",
+            desc:"The moment an item's rarity comes into view for you, your instincts sketch its value range a stage early."},
+  warlock: {key:'warlock', name:'Warlock', race:'Blood Elf', icon:'💀', ability:"Fel Whispers",
+            desc:"Each stage, a fel whisper curses a random rival, weakening their bid."},
+};
+
+const BOT_DEFS = [
+  {id:'grimjaw', name:'Grimjaw Bloodfang', race:'Orc',        klass:'Warrior',  icon:'⚔️', personality:'aggressive'},
+  {id:'elowen',  name:'Elowen Nightsong',  race:'Night Elf',  klass:'Priest',   icon:'🌙', personality:'cautious'},
+  {id:'snixx',   name:'Snixx Copperbolt',  race:'Goblin',     klass:'Engineer', icon:'⚙️', personality:'bluffer'},
+];
+
+/* Ranges are gold-piece estimates for a typical single AH listing, calibrated against
+   well-documented Classic/TBC economy norms (vendor trash & cloth stacks selling for a
+   few gold, green/blue gear in the tens of gold, BoE epics in the low hundreds). Live
+   per-realm figures fluctuate and BootyBayBroker's tables are populated client-side, so
+   these are informed approximations rather than a scraped snapshot. */
+const TIERS = [
+  {key:'poor',      label:'Poor',      color:'var(--poor)',      weight:20, range:[1,5],     w:1, h:1},
+  {key:'common',    label:'Common',    color:'var(--common)',    weight:25, range:[3,12],    w:2, h:1},
+  {key:'uncommon',  label:'Uncommon',  color:'var(--uncommon)',  weight:25, range:[8,35],    w:2, h:2},
+  {key:'rare',      label:'Rare',      color:'var(--rare)',      weight:15, range:[30,120],  w:3, h:2},
+  {key:'epic',      label:'Epic',      color:'var(--epic)',      weight:10, range:[100,450], w:3, h:3},
+  {key:'legendary', label:'Legendary', color:'var(--legendary)', weight:5,  range:[3000,8000],w:4, h:3},
+];
+/* Bind-on-Pickup epics never actually reach the AH; when an epic-tier entry is marked
+   tradeable:false its value is drawn from this notional "collector's premium" range instead. */
+const COLLECTOR_EPIC_RANGE = [400, 900];
+
+const ITEMS = {
+  poor: [
+    {name:'Ruined Pelt x5', type:'fur', era:'Classic', tradeable:true},
+    {name:'Cracked Boar Tusk x5', type:'fang', era:'Classic', tradeable:true},
+    {name:'Mangy Fur x5', type:'fur', era:'Classic', tradeable:true},
+    {name:'Slightly Charred Fur x5', type:'fur', era:'Classic', tradeable:true},
+    {name:'Tattered Cloak', type:'cloak', era:'Classic', tradeable:true},
+    {name:'Broken Fang x5', type:'fang', era:'Classic', tradeable:true},
+  ],
+  common: [
+    {name:'Linen Cloth x20', type:'cloth', era:'Classic', tradeable:true},
+    {name:'Wool Cloth x20', type:'cloth', era:'Classic', tradeable:true},
+    {name:'Refreshing Spring Water x10', type:'flask', era:'Classic', tradeable:true},
+    {name:'Tough Jerky x10', type:'food', era:'Classic', tradeable:true},
+    {name:'Coarse Sharpening Stone x5', type:'stone', era:'Classic', tradeable:true},
+    {name:'Weak Flux x10', type:'stone', era:'Classic', tradeable:true},
+  ],
+  uncommon: [
+    {name:'Big Iron Buckler', type:'shield', era:'Classic', tradeable:true},
+    {name:'Runecloth Bag', type:'bag', era:'Classic', tradeable:true},
+    {name:'Green Iron Boots', type:'boots', era:'Classic', tradeable:true},
+    {name:'Formula: Enchant Weapon - Fiery Weapon', type:'recipe', era:'Classic', tradeable:true},
+  ],
+  rare: [
+    {name:'Barov Peasant Caller', type:'trinket', era:'Classic', tradeable:true},
+    {name:"Blackhand's Breadth", type:'trinket', era:'Classic', tradeable:true},
+    {name:'Zandalarian Hero Charm', type:'trinket', era:'Classic', tradeable:true},
+    {name:'Ring of Binding', type:'ring', era:'Classic', tradeable:true},
+    {name:'Ring of a Thousand Marks', type:'ring', era:'TBC', tradeable:true},
+    {name:"Bladefist's Breadth", type:'trinket', era:'TBC', tradeable:true},
+  ],
+  epic: [
+    {name:'Benediction', type:'staff', era:'Classic', tradeable:false},
+    {name:'Ashkandi, Greatsword of the Brotherhood', type:'sword2h', era:'Classic', tradeable:true},
+    {name:"Perdition's Blade", type:'dagger', era:'Classic', tradeable:true},
+    {name:'Bloodfang Hood', type:'helm', era:'Classic', tradeable:false},
+    {name:'Netherwind Crown', type:'helm', era:'Classic', tradeable:false},
+    {name:'Devastation', type:'axe2h', era:'TBC', tradeable:true},
+    {name:'Warp Slicer', type:'sword', era:'TBC', tradeable:true},
+    {name:'Cosmic Infuser', type:'mace', era:'TBC', tradeable:true},
+  ],
+  legendary: [
+    {name:'Thunderfury, Blessed Blade of the Windseeker', type:'sword', era:'Classic', tradeable:false},
+    {name:'Sulfuras, Hand of Ragnaros', type:'mace', era:'Classic', tradeable:false},
+    {name:'Atiesh, Greatstaff of the Guardian', type:'staff', era:'Classic', tradeable:false},
+    {name:'Warglaive of Azzinoth', type:'glaive', era:'TBC', tradeable:false},
+    {name:"Thori'dal, the Stars' Fury", type:'bow', era:'TBC', tradeable:false},
+  ],
+};
+
+const ICON_PATHS = {
+  sword: '<line x1="10" y1="30" x2="28" y2="12"/><line x1="24" y1="8" x2="32" y2="16"/><line x1="8" y1="32" x2="13" y2="27"/><rect x="7" y="30" width="6" height="3" rx="1" transform="rotate(-45 7 30)"/>',
+  sword2h: '<line x1="8" y1="32" x2="30" y2="8"/><line x1="21" y1="9" x2="30" y2="18"/><rect x="6" y="30" width="8" height="3" rx="1" transform="rotate(-45 6 30)"/>',
+  mace: '<circle cx="24" cy="12" r="7"/><line x1="20" y1="18" x2="12" y2="32"/>',
+  staff: '<line x1="20" y1="8" x2="16" y2="32"/><circle cx="21" cy="8" r="4.5"/>',
+  glaive: '<path d="M10,30 Q20,4 32,12 Q22,16 18,28 Z"/>',
+  bow: '<path d="M14,6 Q28,20 14,34"/><line x1="14" y1="6" x2="14" y2="34"/>',
+  dagger: '<line x1="14" y1="28" x2="26" y2="10"/><line x1="12" y1="30" x2="16" y2="26"/>',
+  axe2h: '<path d="M24,6 Q34,10 26,20 Q22,16 18,18 Z"/><line x1="22" y1="17" x2="10" y2="33"/>',
+  helm: '<path d="M11,24 Q11,10 20,10 Q29,10 29,24 Z"/><line x1="9" y1="24" x2="31" y2="24"/>',
+  boots: '<path d="M15,8 L15,22 L26,22 Q30,22 30,27 L14,27 L14,8 Z"/>',
+  shield: '<path d="M20,7 L31,11 Q31,26 20,33 Q9,26 9,11 Z"/>',
+  trinket: '<rect x="14" y="14" width="12" height="12" rx="2" transform="rotate(45 20 20)"/>',
+  ring: '<circle cx="20" cy="20" r="10" fill="none" stroke-width="4"/>',
+  bag: '<path d="M13,16 Q13,9 20,9 Q27,9 27,16 Z" fill="none"/><rect x="10" y="16" width="20" height="16" rx="2"/>',
+  recipe: '<rect x="12" y="8" width="16" height="24" rx="2"/><line x1="15" y1="14" x2="25" y2="14"/><line x1="15" y1="19" x2="25" y2="19"/><line x1="15" y1="24" x2="21" y2="24"/>',
+  cloth: '<rect x="9" y="14" width="22" height="14" rx="1"/><line x1="9" y1="21" x2="31" y2="21"/>',
+  flask: '<path d="M17,7 L17,15 L11,29 Q11,33 15,33 L25,33 Q29,33 29,29 L23,15 L23,7 Z"/><line x1="15" y1="7" x2="25" y2="7"/>',
+  food: '<circle cx="20" cy="21" r="11"/><line x1="20" y1="10" x2="20" y2="13"/>',
+  stone: '<polygon points="20,7 30,13 30,27 20,33 10,27 10,13"/>',
+  fur: '<path d="M9,26 Q13,10 20,18 Q27,8 31,24 Q26,32 20,27 Q14,33 9,26 Z"/>',
+  fang: '<path d="M20,8 Q28,12 24,32 Q20,26 16,32 Q12,12 20,8 Z"/>',
+  cloak: '<path d="M13,9 L27,9 L30,32 Q20,27 10,32 Z"/>',
+};
+
+function iconSVG(type, color){
+  const inner = ICON_PATHS[type] || ICON_PATHS.trinket;
+  return `<svg viewBox="0 0 40 40" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="filter:drop-shadow(0 0 4px ${color})">${inner.replace(/<(rect|circle|polygon|path)(?![^>]*fill=)/g,'<$1 fill="'+color+'" fill-opacity="0.22"')}</svg>`;
+}
+
+const CRIER_LINES = [
+  "Gather 'round! Gold speaks louder than honor here.",
+  "One crate, five looks, one price — choose wisely.",
+  "No refunds, no regrets, only riches or ruin!",
+  "The Auctioneer's Guild thanks you for your patronage... and your coin.",
+  "Bid boldly, or bid not at all!",
+  "Every crate holds a story. This one's still sealed.",
+];
+
+const STAGE_SCHEDULE = [
+  {label:'Blind Bid',        revealFraction:0.00, depth:'none'},
+  {label:'First Glimpse',    revealFraction:0.22, depth:'shape'},
+  {label:"Appraiser's Pass", revealFraction:0.48, depth:'rarity'},
+  {label:'Closer Inspection',revealFraction:0.75, depth:'name'},
+  {label:'Final Call',       revealFraction:1.00, depth:'value'},
+];
+
+const START_GOLD = 3000;
+/* The grid is no longer a fixed canvas — each game rolls how much cargo there is
+   (60-100% of this reference capacity) and the crate grid is sized to snugly fit it. */
+const MAX_GRID_CELLS = 48;
+const MIN_FILL_FRACTION = 0.60;
+const MAX_FILL_FRACTION = 1.00;
+const PACK_DENSITY = 0.92; // target content as a share of the rendered grid's cells
+const GLOBAL_AVG = TIERS.reduce((s,t)=> s + t.weight*(t.range[0]+t.range[1])/2, 0) / TIERS.reduce((s,t)=>s+t.weight,0);
+
+/* Your fortune carries from one shipment to the next instead of resetting each game.
+   You can only wipe it back to a fresh stake once you've fallen on hard times. */
+const RESET_THRESHOLD_PCT = 0.15;
+/* Losing bidders (except the single lowest bidder) get a partial refund scaled by how
+   close their bid was to the shipment's true worth — rewarding accurate appraisal even
+   when you don't win the lot. */
+const CASHBACK_RATE = 0.10;
+/* If a bid dominates the field enough, the auction ends immediately at that price instead
+   of running out the remaining stages — makes a huge early bid a real gamble, not just a
+   locked-in floor. Gated to stage 3+ so a blind Stage 1 guess can never insta-end the game. */
+const EARLY_WIN_MIN_STAGE = 3;
+const EARLY_WIN_MARGIN = 0.5;   // leading bid must beat the runner-up by at least this fraction
+const EARLY_WIN_MIN_BID = 150;  // filters out trivial small-number comparisons
+
+/* ============ CAREER PERSISTENCE ============ */
+let careerData = null;
+let careerLoaded = false;
+
+/* Personal (non-shared) data uses localStorage — the real browser-native equivalent
+   of window.storage's personal mode, once running outside the Claude.ai sandbox. */
+function lsGet(key){
+  try{
+    if(typeof localStorage==='undefined') return null;
+    return localStorage.getItem('auk_'+key);
+  } catch(e){ return null; }
+}
+function lsSet(key, value){
+  try{
+    if(typeof localStorage==='undefined') return false;
+    localStorage.setItem('auk_'+key, value);
+    return true;
+  } catch(e){ return false; }
+}
+
+async function loadCareer(){
+  let data = {carryoverGold:null, lastGameAverage:null, gamesPlayed:0};
+  try{
+    const raw = lsGet('career');
+    if(raw){
+      const parsed = JSON.parse(raw);
+      data = {
+        carryoverGold: typeof parsed.carryoverGold==='number' ? parsed.carryoverGold : null,
+        lastGameAverage: typeof parsed.lastGameAverage==='number' ? parsed.lastGameAverage : null,
+        gamesPlayed: parsed.gamesPlayed||0,
+      };
+    }
+  } catch(e){ /* no saved career yet, or storage unavailable — start fresh */ }
+  careerData = data;
+  careerLoaded = true;
+  if(!S) render();
+}
+
+async function saveCareer(){
+  try{
+    lsSet('career', JSON.stringify(careerData));
+  } catch(e){ /* ignore storage errors, progress just won't persist this session */ }
+}
+
+function resetCareerEligible(){
+  if(!careerData || careerData.carryoverGold==null || careerData.lastGameAverage==null || careerData.lastGameAverage<=0) return true;
+  return careerData.carryoverGold <= careerData.lastGameAverage * RESET_THRESHOLD_PCT;
+}
+
+function resetCareer(){
+  if(!resetCareerEligible()) return;
+  careerData = {carryoverGold:null, lastGameAverage:null, gamesPlayed:0};
+  saveCareer();
+  render();
+}
+
+/* ============ HELPERS ============ */
+let S = null;
+function shuffle(arr){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function rand(min,max){return Math.random()*(max-min)+min;}
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+function gold(n){return Math.max(0,Math.round(n)).toLocaleString();}
+function tierDef(key){return TIERS.find(t=>t.key===key);}
+function tierMid(key){const t=tierDef(key);return (t.range[0]+t.range[1])/2;}
+
+function weightedTier(){
+  const total = TIERS.reduce((s,t)=>s+t.weight,0);
+  let r = Math.random()*total;
+  for(const t of TIERS){ if(r<t.weight) return t; r-=t.weight; }
+  return TIERS[0];
+}
+
+function chooseGridDims(area){
+  // aim for a roughly 4:3 (cols:rows) crate, with enough room for the largest (4x3) item
+  let cols = Math.max(4, Math.round(Math.sqrt(area * (4/3))));
+  let rows = Math.max(3, Math.ceil(area / cols));
+  cols = Math.max(cols, Math.ceil(area / rows));
+  return {rows, cols};
+}
+
+/* ============ GRID PACKING ============ */
+function validPositions(occ, w, h, rows, cols){
+  const out = [];
+  for(let r=0; r<=rows-h; r++){
+    for(let c=0; c<=cols-w; c++){
+      let ok = true;
+      for(let dr=0; dr<h && ok; dr++){
+        for(let dc=0; dc<w; dc++){ if(occ[r+dr][c+dc]){ ok=false; break; } }
+        if(!ok) break;
+      }
+      if(ok) out.push({r,c});
+    }
+  }
+  return out;
+}
+
+function packGrid(rows, cols, targetCells){
+  const occ = Array.from({length:rows},()=>Array(cols).fill(false));
+  const items = [];
+  let filled = 0, attempts = 0;
+  while(filled < targetCells && attempts < 500){
+    attempts++;
+    const tier = weightedTier();
+    const positions = validPositions(occ, tier.w, tier.h, rows, cols);
+    if(positions.length===0) continue;
+    const pos = pick(positions);
+    for(let dr=0; dr<tier.h; dr++) for(let dc=0; dc<tier.w; dc++) occ[pos.r+dr][pos.c+dc]=true;
+    const entry = pick(ITEMS[tier.key]);
+    const valueRange = (tier.key==='epic' && entry.tradeable===false) ? COLLECTOR_EPIC_RANGE : tier.range;
+    let value = rand(valueRange[0], valueRange[1]);
+    let twist = null;
+    if(Math.random()<0.12){
+      if(Math.random()<0.5){ value*=1.7; twist='up'; } else { value*=0.45; twist='down'; }
+    }
+    items.push({
+      id: items.length, name:entry.name, type:entry.type, era:entry.era,
+      tier:tier.key, tierLabel:tier.label, tierColor:tier.color,
+      trueValue:Math.round(value), twist, tradeable:entry.tradeable!==false,
+      row:pos.r, col:pos.c, w:tier.w, h:tier.h,
+    });
+    filled += tier.w*tier.h;
+  }
+  const order = shuffle(items.map((_,i)=>i));
+  order.forEach((idx,rank)=>{ items[idx].revealRank = rank; });
+  return items;
+}
+
+function generateClue(grid){
+  const hasLegendary = grid.some(it=>it.tier==='legendary');
+  const epicCount = grid.filter(it=>it.tier==='epic').length;
+  const rareCount = grid.filter(it=>it.tier==='rare').length;
+  let pool;
+  if(hasLegendary) pool = [
+    "The old goblin peddler winks: \"This one's got somethin' properly special buried inside...\"",
+    "Rumor has it a relic of legend rides somewhere in this shipment.",
+    "The crate hums faintly, as if something ancient stirs within.",
+  ];
+  else if(epicCount>=2) pool = [
+    "Word around the guild is this shipment carries real quality, if you know where to look.",
+    "The wax seals on this manifest look far too fine for common cargo.",
+  ];
+  else if(epicCount>=1 || rareCount>=3) pool = [
+    "A modest little haul, but not without its charms.",
+    "Something in here might be worth a second look.",
+  ];
+  else pool = [
+    "Frankly, it smells like dust and old boots.",
+    "The crier shrugs: \"Don't get your hopes up on this one.\"",
+    "Mostly filler, by the look of the crate's weight.",
+  ];
+  return pick(pool);
+}
+
+/* ============ DEPTH / VISIBILITY ============ */
+function baselineDepth(item, stage){
+  const sched = STAGE_SCHEDULE[stage-1];
+  const revealCount = Math.round(sched.revealFraction * S.grid.length);
+  if(item.revealRank >= revealCount) return 'hidden';
+  return sched.depth;
+}
+
+function playerDepth(item){
+  if(S.finalReveal) return 'exact';
+  if(S.forcedRevealIds.has(item.id)) return 'exact';
+  return baselineDepth(item, S.stage);
+}
+
+/* ============ GAME LOGIC ============ */
+function newGame(classKey){
+  const fillFraction = rand(MIN_FILL_FRACTION, MAX_FILL_FRACTION);
+  const targetCells = Math.round(MAX_GRID_CELLS * fillFraction);
+  const gridArea = Math.ceil(targetCells / PACK_DENSITY);
+  const {rows, cols} = chooseGridDims(gridArea);
+  const grid = packGrid(rows, cols, targetCells);
+  const startingGold = (careerData && careerData.carryoverGold!=null) ? Math.max(0, Math.round(careerData.carryoverGold)) : START_GOLD;
+  S = {
+    classKey,
+    grid,
+    gridRows: rows,
+    gridCols: cols,
+    stage:1,
+    phase:'bid',
+    player:{gold:startingGold, items:[], bid:0},
+    bots: BOT_DEFS.map(b=>({...b, gold:START_GOLD, items:[], bid:0})),
+    hint:null,
+    precomputedBids:null,
+    curseTargetId:null,
+    forcedRevealIds:new Set(),
+    bidFloor:0,
+    bidInput:Math.min(200, startingGold),
+    clue:generateClue(grid),
+    crier:pick(CRIER_LINES),
+    finalReveal:false,
+    revealed:false,
+    roundResult:null,
+    lastBids:null, lastWinner:null,
+    log:[],
+    bidHistory:[],
+  };
+  applyClassEffect();
+  render();
+}
+
+function applyClassEffect(){
+  const c = S.classKey;
+  S.hint = null;
+  if(c==='rogue'){
+    const candidates = S.grid.filter(it=>!S.forcedRevealIds.has(it.id));
+    if(candidates.length){
+      const target = pick(candidates);
+      S.forcedRevealIds.add(target.id);
+    }
+    S.hint = {text:`Your keen eye pierces the fog — ${S.forcedRevealIds.size} item(s) now stand fully revealed to you alone.`};
+  } else if(c==='hunter'){
+    S.hint = {text:`The moment you see an item's quality glow, your instincts sketch its value range.`};
+  } else if(c==='priest'){
+    const target = pick(S.bots);
+    const b = estimateBotStageBid(target, S.stage, false);
+    S.precomputedBids = {[target.id]: b};
+    S.hint = {text:`You glimpse ${target.name}'s mind: right now they intend to bid ${gold(b)}g.`};
+  } else if(c==='warlock'){
+    const target = pick(S.bots);
+    S.curseTargetId = target.id;
+    S.hint = {text:`A fel whisper curses ${target.name} — their resolve wavers this stage.`};
+  }
+}
+
+function lotBaselineForStage(stage){
+  return S.grid.reduce((s,it)=>{
+    const depth = baselineDepth(it, stage);
+    if(depth==='hidden' || depth==='shape') return s + GLOBAL_AVG;
+    if(depth==='rarity' || depth==='name') return s + tierMid(it.tier);
+    return s + it.trueValue; // value depth: bots get a rough sense too
+  }, 0);
+}
+
+function estimateBotStageBid(bot, stage, cursed){
+  let baseline = lotBaselineForStage(stage) * rand(0.9,1.1);
+  let mult;
+  if(bot.personality==='aggressive') mult = rand(0.85,1.25);
+  else if(bot.personality==='cautious') mult = rand(0.45,0.75);
+  else mult = Math.random()<0.3 ? rand(1.1,1.6) : rand(0.3,0.55); // bluffer
+  let bid = baseline * mult;
+  if(cursed) bid *= 0.6;
+  bid = Math.round(Math.min(bid, bot.gold));
+  bid = Math.max(bid, bot.bid||0); // ratchet: can't bid below their own prior stage commitment
+  bid = Math.min(bid, bot.gold);   // re-clamp in case the ratchet floor exceeds current gold
+  return Math.max(0, bid);
+}
+
+function checkEarlyResolution(stage, bids){
+  if(stage < EARLY_WIN_MIN_STAGE) return null;
+  const order = ['player', ...S.bots.map(b=>b.id)];
+  const sorted = order.map(id=>({id, bid:bids[id]})).sort((a,b)=>b.bid-a.bid);
+  const top = sorted[0], second = sorted[1];
+  if(!top || top.bid < EARLY_WIN_MIN_BID) return null;
+  if(!second || second.bid<=0) return top.id;
+  if(top.bid >= second.bid * (1+EARLY_WIN_MARGIN)) return top.id;
+  return null;
+}
+
+function submitStageBid(){
+  const stage = S.stage;
+  S.player.bid = Math.max(S.bidFloor, Math.min(Math.round(S.bidInput), S.player.gold));
+  S.bots.forEach(b=>{
+    if(S.precomputedBids && S.precomputedBids[b.id]!==undefined) b.bid = S.precomputedBids[b.id];
+    else b.bid = estimateBotStageBid(b, stage, b.id===S.curseTargetId);
+  });
+
+  const snapshot = {player: S.player.bid};
+  S.bots.forEach(b=>{ snapshot[b.id] = b.bid; });
+  S.bidHistory.push({stage, label:STAGE_SCHEDULE[stage-1].label, bids:snapshot});
+
+  const earlyWinnerId = checkEarlyResolution(stage, snapshot);
+  if(earlyWinnerId){
+    resolveAuction(snapshot, {stage, label:STAGE_SCHEDULE[stage-1].label});
+    return;
+  }
+
+  if(stage < STAGE_SCHEDULE.length){
+    S.stage = stage + 1;
+    S.bidFloor = S.player.bid; // ratchet: can't undercut your own earlier commitment
+    S.precomputedBids = null;
+    S.curseTargetId = null;
+    applyClassEffect();
+    S.phase = 'transition';
+    render();
+  } else {
+    resolveAuction(snapshot, null);
+  }
+}
+
+function continueBidding(){
+  S.bidInput = S.player.bid;
+  S.phase = 'bid';
+  render();
+}
+
+function resolveAuction(bids, earlyInfo){
+  let winnerId = 'player', best = bids.player;
+  const order = ['player', ...S.bots.map(b=>b.id)];
+  for(const id of order){
+    if(bids[id] > best){ best = bids[id]; winnerId = id; }
+    else if(bids[id] === best && id!=='player' && Math.random()<0.5){ winnerId = id; }
+  }
+
+  const totalValue = S.grid.reduce((s,it)=>s+it.trueValue,0);
+  const upCount = S.grid.filter(it=>it.twist==='up').length;
+  const downCount = S.grid.filter(it=>it.twist==='down').length;
+
+  if(winnerId==='player'){
+    S.player.gold -= best;
+    S.player.items.push(...S.grid);
+  } else {
+    const bot = S.bots.find(b=>b.id===winnerId);
+    bot.gold -= best;
+    bot.items.push(...S.grid);
+  }
+
+  // Cashback: losing bidders (except the single lowest bid) get a partial refund scaled
+  // by how close their bid was to the shipment's true worth — rewards accurate guessing
+  // even without winning the lot.
+  const loserIds = order.filter(id=>id!==winnerId);
+  let bottomLoserId = loserIds[0];
+  loserIds.forEach(id=>{ if(bids[id] < bids[bottomLoserId]) bottomLoserId = id; });
+  const cashbacks = {};
+  loserIds.forEach(id=>{
+    if(id===bottomLoserId){ cashbacks[id] = 0; return; }
+    const accuracy = totalValue>0 ? Math.max(0, 1 - Math.abs(bids[id]-totalValue)/totalValue) : 0;
+    const amount = Math.round(CASHBACK_RATE * totalValue * accuracy);
+    cashbacks[id] = amount;
+    if(amount>0){
+      if(id==='player') S.player.gold += amount;
+      else S.bots.find(b=>b.id===id).gold += amount;
+    }
+  });
+
+  const winnerName = winnerId==='player' ? 'You' : S.bots.find(b=>b.id===winnerId).name;
+  const delta = totalValue - best;
+  S.lastBids = bids;
+  S.lastWinner = winnerId;
+  S.roundResult = {winnerId, winnerName, price:best, totalValue, delta, count:S.grid.length, upCount, downCount, cashbacks, bottomLoserId, earlyInfo};
+  const earlyTxt = earlyInfo ? ` The gavel fell early at ${earlyInfo.label} — no one else came close.` : '';
+  S.log.unshift({text:`${winnerName} won the ${S.grid.length}-item shipment for ${gold(best)}g — true worth ${gold(totalValue)}g.${earlyTxt}`});
+
+  S.phase = 'reveal';
+  render();
+  setTimeout(()=>{
+    S.finalReveal = true;
+    S.revealed = true;
+    render();
+    finalizeCareer();
+  }, 700);
+}
+
+function finalizeCareer(){
+  const netWorths = [netWorth(S.player), ...S.bots.map(b=>netWorth(b))];
+  const average = netWorths.reduce((a,b)=>a+b,0) / netWorths.length;
+  careerData = {
+    carryoverGold: netWorth(S.player),
+    lastGameAverage: average,
+    gamesPlayed: (careerData ? careerData.gamesPlayed : 0) + 1,
+  };
+  saveCareer();
+}
+
+function goToStandings(){ S.phase='gameover'; render(); }
+
+function netWorth(entity){
+  return entity.gold + entity.items.reduce((s,i)=>s+i.trueValue,0);
+}
+
+function updateBid(v){
+  S.bidInput = Math.max(S.bidFloor, Math.min(Number(v)||0, S.player.gold));
+  render();
+}
+
+/* Live updates (slider drag / number typing) must NOT call render(), since a full
+   innerHTML rebuild mid-drag destroys the very input the user is interacting with
+   and kills the gesture. Instead we patch just the affected DOM nodes directly. */
+function updateBidLive(v, sourceId){
+  S.bidInput = Math.max(S.bidFloor, Math.min(Number(v)||0, S.player.gold));
+  syncBidUI(sourceId);
+}
+
+function syncBidUI(sourceId){
+  const maxBid = S.player.gold;
+  const floor = S.bidFloor;
+  const pct = maxBid>0 ? S.bidInput/maxBid : 0;
+  const sliderRange = maxBid - floor;
+  const fillPct = sliderRange>0 ? ((S.bidInput-floor)/sliderRange)*100 : 100;
+  const risk = bidRiskInfo(pct);
+  const slider = document.getElementById('bidSlider');
+  const numberInput = document.getElementById('bidAmountInput');
+  const riskBadge = document.getElementById('bidRiskBadge');
+  const submitBtn = document.getElementById('bidSubmitBtn');
+  if(slider && sourceId!=='bidSlider') slider.value = S.bidInput;
+  if(slider) slider.style.setProperty('--fill', Math.round(fillPct)+'%');
+  if(numberInput && sourceId!=='bidAmountInput') numberInput.value = S.bidInput;
+  if(riskBadge){ riskBadge.textContent = risk.label; riskBadge.style.color = risk.color; }
+  if(submitBtn){
+    if(pct>=0.999 && maxBid>0) submitBtn.classList.add('all-in-glow');
+    else submitBtn.classList.remove('all-in-glow');
+  }
+}
+
+function setBidPct(pct){
+  S.bidInput = Math.max(S.bidFloor, Math.min(S.player.gold, Math.round(S.player.gold * pct)));
+  render();
+}
+
+function nudgeBid(delta){
+  S.bidInput = Math.max(S.bidFloor, Math.min(S.bidInput + delta, S.player.gold));
+  render();
+}
+
+function bidRiskInfo(pct){
+  if(pct >= 0.999) return {label:'ALL IN!', color:'var(--danger)'};
+  if(pct >= 0.8)   return {label:'Reckless', color:'#e08a3e'};
+  if(pct >= 0.5)   return {label:'Bold',     color:'var(--gold-bright)'};
+  if(pct >= 0.2)   return {label:'Measured', color:'var(--text)'};
+  if(pct > 0)      return {label:'Cautious', color:'var(--text-dim)'};
+  return {label:'No Bid', color:'var(--text-dim)'};
+}
+
+/* ============ RENDER ============ */
+function squareGridCells(){
+  const el = document.getElementById('lotGrid');
+  if(!el || !S) return;
+  const gapPx = 4;
+  const w = el.clientWidth;
+  if(!w) return;
+  const cellPx = Math.max(20, Math.floor((w - (S.gridCols-1)*gapPx) / S.gridCols));
+  el.style.gridAutoRows = cellPx + 'px';
+}
+
+function render(){
+  const app = document.getElementById('app');
+  if(MP){ mpRender(); return; }
+  if(!S){ app.innerHTML = renderIntro(); return; }
+  if(S.phase==='gameover'){ app.innerHTML = renderGameOver(); return; }
+  app.innerHTML = renderHeader() + renderStage() + renderBidHistory() + renderBidders() + renderControls() + renderLog();
+  requestAnimationFrame(squareGridCells);
+}
+
+window.addEventListener('resize', ()=>{ if(S) squareGridCells(); if(MP) requestAnimationFrame(squareGridCells); });
+
+function renderIntro(){
+  if(!careerLoaded){
+    return `
+      <div class="masthead">
+        <div class="eyebrow">Ironforge Auction House Presents</div>
+        <h1>Auction King of Azeroth</h1>
+        <div class="sub">Counting your coin purse...</div>
+      </div>
+    `;
+  }
+
+  const hasCareer = careerData && careerData.carryoverGold!=null;
+  const eligible = resetCareerEligible();
+  const threshold = (careerData && careerData.lastGameAverage) ? Math.round(careerData.lastGameAverage * RESET_THRESHOLD_PCT) : null;
+
+  let careerBanner = '';
+  if(hasCareer){
+    careerBanner = `
+      <div class="career-banner">
+        <div>Your fortune carries forward: <b>${gold(careerData.carryoverGold)}g</b> ${careerData.gamesPlayed?`(after ${careerData.gamesPlayed} shipment${careerData.gamesPlayed===1?'':'s'})`:''}</div>
+        ${eligible
+          ? `<button class="reset-link" onclick="resetCareer()">Start fresh with ${gold(START_GOLD)}g instead</button>`
+          : `<div class="reset-locked">Resetting unlocks once your fortune falls to ${gold(threshold)}g or below.</div>`}
+      </div>
+    `;
+  }
+
+  return `
+    <div class="masthead">
+      <div class="eyebrow">Ironforge Auction House Presents</div>
+      <h1>Auction King of Azeroth</h1>
+      <div class="sub">One shipment. Five looks. One price.</div>
+    </div>
+    ${careerBanner}
+    <p style="text-align:center;color:var(--text-dim);max-width:640px;margin:0 auto 6px;">
+      Choose your bidder. A single fog-wrapped shipment fills a crate grid sized to whatever's inside it —
+      some hauls are a handful of crates, others fill the wagon — and rarer goods take up more space.
+      You'll face it across ${STAGE_SCHEDULE.length} stages: a blind bid on
+      nothing but a rumor, then glimpses of shape, then quality, then identity, then a final call before the
+      fog lifts for good. Every bid you lock in becomes a floor for the next — you can raise it, never lower
+      it, so bidding big before you know what you're looking at has real teeth. From the third stage on, a
+      bid that overwhelms the field can end the auction on the spot — for anyone. Losing bidders still walk
+      away with a partial refund if their guess was close, except whoever bid lowest of all. Outbid three
+      rival collectors, and let your class reveal a little more than they get to see. Your fortune carries
+      into the next shipment, win or lose.
+    </p>
+    <div class="class-grid">
+      ${Object.values(CLASSES).map(c=>`
+        <button class="class-card" onclick="newGame('${c.key}')">
+          <div class="icon">${c.icon}</div>
+          <h3>${c.name}</h3>
+          <div class="race">${c.race}</div>
+          <div class="ability"><b>${c.ability}</b></div>
+          <div class="desc">${c.desc}</div>
+        </button>
+      `).join('')}
+    </div>
+    <div class="mp-entry">
+      <button class="mp-entry-btn" onclick="mpGoMenu()">👥 Play with Friends (Online)</button>
+    </div>
+  `;
+}
+
+function renderHeader(){
+  return `
+    <div class="topbar">
+      <span class="topbar-title">⚜ Auction King</span>
+      <span class="topbar-stat"><b>${S.stage}/${STAGE_SCHEDULE.length}</b> Stage</span>
+      <span class="topbar-stat">🪙 <b>${gold(S.player.gold)}g</b></span>
+      <span class="topbar-stat">📦 <b>${S.player.items.length}</b> won</span>
+      <span class="topbar-stat">Net <b>${gold(netWorth(S.player))}g</b></span>
+    </div>
+  `;
+}
+
+function fogOpacity(depth){
+  switch(depth){
+    case 'hidden': return 1;
+    case 'shape': return 0.55;
+    case 'rarity': return 0.38;
+    case 'name': return 0.2;
+    default: return 0; // value / exact
+  }
+}
+
+function renderCell(it){
+  const depth = playerDepth(it);
+  const area = it.w*it.h;
+  const showName = area >= 4;   // room for a name label (uncommon tier and up)
+  const showText = area >= 2;   // room for any value/hint text at all
+  const hunterBoost = S.classKey==='hunter' && !S.finalReveal && (depth==='rarity' || depth==='name');
+  const cellColor = (depth==='rarity'||depth==='name'||depth==='value'||depth==='exact') ? it.tierColor : 'var(--border-bright)';
+  let inner = '';
+  let title = 'Hidden beneath the fog.';
+  let cornerDot = '';
+
+  if(depth==='hidden'){
+    // nothing shown
+  } else if(depth==='shape'){
+    inner = `<div class="mini-icon">${iconSVG(it.type,'var(--text-dim)')}</div>`;
+    title = 'A shape glimpsed through the mist — quality unknown.';
+  } else {
+    inner = `<div class="mini-icon">${iconSVG(it.type, it.tierColor)}</div>`;
+    if(!showText) cornerDot = `<div class="tier-dot"></div>`;
+
+    if(depth==='rarity'){
+      title = `${it.tierLabel} quality — identity unknown.`;
+      if(hunterBoost && showText){
+        const t = tierDef(it.tier);
+        inner += `<div class="cell-label"><div class="cell-hint">${gold(t.range[0])}-${gold(t.range[1])}g?</div></div>`;
+      }
+    } else if(depth==='name'){
+      let label = '';
+      if(showName) label += `<div class="cell-name">${it.name}</div>`;
+      if(hunterBoost && showText){
+        const t = tierDef(it.tier);
+        label += `<div class="cell-hint">${gold(t.range[0])}-${gold(t.range[1])}g?</div>`;
+      }
+      if(label) inner += `<div class="cell-label">${label}</div>`;
+      title = `${it.name} (${it.tierLabel}) — true worth unknown.`;
+    } else if(depth==='value'){
+      const lo = Math.round(it.trueValue*0.8), hi = Math.round(it.trueValue*1.2);
+      let label = '';
+      if(showName) label += `<div class="cell-name">${it.name}</div>`;
+      if(showText) label += `<div class="cell-hint">${gold(lo)}-${gold(hi)}g?</div>`;
+      if(label) inner += `<div class="cell-label">${label}</div>`;
+      title = `${it.name} (${it.tierLabel}) — roughly ${gold(lo)}-${gold(hi)}g.`;
+    } else if(depth==='exact'){
+      let label = '';
+      if(showName) label += `<div class="cell-name">${it.name}</div>`;
+      if(showText) label += `<div class="cell-value">${gold(it.trueValue)}g${it.tradeable===false?'*':''}</div>`;
+      if(label) inner += `<div class="cell-label">${label}</div>`;
+      title = it.tradeable===false
+        ? `${it.name} (${it.tierLabel}, ${it.era}) — ${gold(it.trueValue)}g (Bind on Pickup — collector value, never actually sold)`
+        : `${it.name} (${it.tierLabel}, ${it.era}) — ${gold(it.trueValue)}g`;
+    }
+  }
+
+  const fogClass = depth==='hidden' ? 'fog hidden-mist' : 'fog';
+
+  return `
+    <div class="lot-cell" title="${title}"
+         style="--cell-color:${cellColor}; grid-column:${it.col+1} / span ${it.w}; grid-row:${it.row+1} / span ${it.h};">
+      ${inner}
+      ${cornerDot}
+      <div class="${fogClass}" style="--fog-op:${fogOpacity(depth)}"></div>
+    </div>
+  `;
+}
+
+function renderLegend(){
+  const counts = {}; TIERS.forEach(t=>counts[t.key]=0);
+  let unknown = 0;
+  S.grid.forEach(it=>{
+    const depth = playerDepth(it);
+    if(depth==='rarity'||depth==='name'||depth==='value'||depth==='exact') counts[it.tier]++;
+    else unknown++;
+  });
+  const chips = TIERS.filter(t=>counts[t.key]>0).map(t=>`
+    <span class="chip"><span class="dot" style="background:${t.color}"></span>${t.label} &times;${counts[t.key]}</span>
+  `).join('');
+  const unknownChip = unknown>0 ? `<span class="chip"><span class="dot" style="background:var(--border-bright)"></span>Unknown &times;${unknown}</span>` : '';
+  return `<div class="tier-legend">${chips}${unknownChip}</div>`;
+}
+
+function renderStage(){
+  const stageInfo = STAGE_SCHEDULE[S.stage-1];
+  let hintHtml = S.hint && S.phase!=='reveal' ? `<div class="hint-box">${S.hint.text}</div>` : '';
+
+  let resultBanner = '';
+  if(S.phase==='reveal' && S.revealed && S.roundResult){
+    const r = S.roundResult;
+    let line = '';
+    if(r.earlyInfo){
+      line += `<div class="early-win-banner">⚡ GAVEL DOWN — ${r.earlyInfo.label} ⚡<br><span style="font-size:12px;font-weight:400;">${r.winnerName==='You'?'Your':r.winnerName+"'s"} bid crushed the field so badly the auction ended on the spot.</span></div>`;
+    }
+    line += `${r.winnerName} won the shipment (${r.count} items) for ${gold(r.price)}g — true worth ${gold(r.totalValue)}g.`;
+    if(r.winnerId==='player'){
+      line += r.delta>=0
+        ? ` <span class="delta profit">A steal — ${gold(r.delta)}g under value!</span>`
+        : ` <span class="delta loss">Overpaid by ${gold(-r.delta)}g.</span>`;
+    }
+    if(r.upCount || r.downCount){
+      line += ` <span style="color:var(--text-dim);font-size:13px;">(${r.upCount} hidden gem${r.upCount===1?'':'s'}, ${r.downCount} disappointment${r.downCount===1?'':'s'})</span>`;
+    }
+    resultBanner = `<div class="result-banner">${line}</div>`;
+  }
+
+  return `
+    <div class="stage-wrap">
+      <div class="round-tag">Stage ${S.stage} of ${STAGE_SCHEDULE.length}</div>
+      <div class="stage-name">${stageInfo.label}</div>
+      <div class="clue">"${S.clue}"</div>
+      <div class="crier">${S.crier}</div>
+      ${renderLegend()}
+      ${hintHtml}
+      <div id="lotGrid" class="lot-grid" style="grid-template-columns:repeat(${S.gridCols},1fr);">${S.grid.map(renderCell).join('')}</div>
+      <div class="lot-summary"><span>${S.grid.length} items in this shipment</span></div>
+      ${resultBanner}
+    </div>
+  `;
+}
+
+function renderBidHistory(){
+  if(!S.bidHistory || S.bidHistory.length===0) return '';
+  const botIds = S.bots.map(b=>b.id);
+  const header = `<th>Stage</th><th>You</th>${S.bots.map(b=>`<th>${b.name.split(' ')[0]}</th>`).join('')}`;
+  const rows = S.bidHistory.map(entry=>{
+    const all = [entry.bids.player, ...botIds.map(id=>entry.bids[id])];
+    const max = Math.max(...all);
+    const cell = (v, isPlayer)=> `<td class="${v===max?'leader':''} ${isPlayer?'me-col':''}">${gold(v)}g${v===max?' 👑':''}</td>`;
+    return `<tr><td class="stage-col">${entry.label}</td>${cell(entry.bids.player,true)}${botIds.map(id=>cell(entry.bids[id],false)).join('')}</tr>`;
+  }).join('');
+  return `
+    <div class="bid-history">
+      <div class="bid-history-title">Bidding So Far</div>
+      <table><thead><tr>${header}</tr></thead><tbody>${rows}</tbody></table>
+    </div>
+  `;
+}
+
+function renderBidders(){
+  const showBids = S.phase==='reveal';
+  const cashbacks = (showBids && S.roundResult) ? S.roundResult.cashbacks : null;
+  const bottomLoserId = (showBids && S.roundResult) ? S.roundResult.bottomLoserId : null;
+  const cards = [];
+  const playerBid = showBids && S.lastBids ? S.lastBids.player : null;
+
+  function bidStateHtml(id, won, bidVal){
+    if(!showBids) return S.phase==='transition' ? (id==='player'?'Watching the fog thin...':'&nbsp;') : (id==='player'?'Awaiting your bid':'<span class="thinking">Considering</span>');
+    let extra = '';
+    if(won) extra = '';
+    else if(cashbacks){
+      if(id===bottomLoserId) extra = ' <span class="cashback-tag none">no cashback</span>';
+      else if(cashbacks[id]>0) extra = ` <span class="cashback-tag">+${gold(cashbacks[id])}g cashback</span>`;
+      else extra = ' <span class="cashback-tag none">no cashback</span>';
+    }
+    return `Bid ${gold(bidVal)}g${won ? ' — WON':''}${extra}`;
+  }
+
+  cards.push(`
+    <div class="bidder-card me">
+      <div class="icon">🛡️</div>
+      <div class="name">You</div>
+      <div class="role">${CLASSES[S.classKey].name}</div>
+      <div class="gold">${gold(S.player.gold)}g</div>
+      <div class="bid-state ${showBids && S.lastWinner==='player' ? 'win':''}">
+        ${bidStateHtml('player', showBids && S.lastWinner==='player', playerBid)}
+      </div>
+    </div>
+  `);
+  S.bots.forEach(b=>{
+    const bidVal = showBids && S.lastBids ? S.lastBids[b.id] : null;
+    const won = showBids && S.lastWinner===b.id;
+    const cursed = S.curseTargetId===b.id && !showBids;
+    cards.push(`
+      <div class="bidder-card">
+        <div class="icon">${b.icon}</div>
+        <div class="name">${b.name}${cursed ? ' 💀':''}</div>
+        <div class="role">${b.race} ${b.klass}</div>
+        <div class="gold">${gold(b.gold)}g</div>
+        <div class="bid-state ${won?'win':''}">
+          ${bidStateHtml(b.id, won, bidVal)}
+        </div>
+      </div>
+    `);
+  });
+  return `<div class="bidders-row">${cards.join('')}</div>`;
+}
+
+function renderControls(){
+  if(S.phase==='bid'){
+    const maxBid = S.player.gold;
+    const floor = S.bidFloor;
+    const stageInfo = STAGE_SCHEDULE[S.stage-1];
+    const btnLabel = S.stage===STAGE_SCHEDULE.length ? '🔨 Submit Final Bid' : `🔨 Lock In Bid — ${stageInfo.label}`;
+    const pct = maxBid>0 ? S.bidInput/maxBid : 0;
+    const sliderRange = maxBid - floor;
+    const fillPct = sliderRange>0 ? Math.round(((S.bidInput-floor)/sliderRange)*100) : 100;
+    const risk = bidRiskInfo(pct);
+    const isAllIn = pct >= 0.999 && maxBid>0;
+    const floorNote = floor>0 ? `<div class="bid-floor-note">🔒 Locked in ${gold(floor)}g last stage — you can raise your bid, but not lower it.</div>` : '';
+    const earlyWinNote = S.stage >= EARLY_WIN_MIN_STAGE ? `<div class="early-win-note">⚡ A dominant bid from here on may end the auction on the spot — for anyone.</div>` : '';
+    return `
+      <div class="controls">
+        <div class="bid-panel">
+          <div class="bid-panel-label">Your bid for this shipment</div>
+          ${earlyWinNote}
+          <div class="bid-readout">
+            <span class="coin">🪙</span>
+            <input type="number" id="bidAmountInput" class="bid-amount-input" min="${floor}" max="${maxBid}" value="${S.bidInput}" oninput="updateBidLive(this.value,'bidAmountInput')" onchange="render()">
+            <span class="bid-suffix">g</span>
+          </div>
+          <div class="bid-of-max">of ${gold(maxBid)}g available</div>
+          <div class="bid-risk" id="bidRiskBadge" style="color:${risk.color}">${risk.label}</div>
+          ${floorNote}
+
+          <div class="bid-slider-row">
+            <input type="range" id="bidSlider" class="bid-slider" min="${floor}" max="${maxBid}" value="${S.bidInput}"
+                   style="--fill:${fillPct}%" oninput="updateBidLive(this.value,'bidSlider')" onchange="render()">
+          </div>
+
+          <div class="bid-quick-row">
+            <button class="bid-quick-btn" onclick="setBidPct(0.1)">10%</button>
+            <button class="bid-quick-btn" onclick="setBidPct(0.25)">25%</button>
+            <button class="bid-quick-btn" onclick="setBidPct(0.5)">50%</button>
+            <button class="bid-quick-btn" onclick="setBidPct(0.75)">75%</button>
+            <button class="bid-quick-btn all-in" onclick="setBidPct(1)">All In</button>
+          </div>
+          <div class="bid-nudge-row">
+            <button class="bid-nudge-btn" onclick="nudgeBid(-500)">−500</button>
+            <button class="bid-nudge-btn" onclick="nudgeBid(-100)">−100</button>
+            <button class="bid-nudge-btn" onclick="nudgeBid(100)">+100</button>
+            <button class="bid-nudge-btn" onclick="nudgeBid(500)">+500</button>
+          </div>
+
+          <button id="bidSubmitBtn" class="bid-submit-btn ${isAllIn?'all-in-glow':''}" onclick="submitStageBid()">${btnLabel}</button>
+        </div>
+      </div>
+    `;
+  }
+  if(S.phase==='transition'){
+    return `
+      <div class="controls" style="text-align:center;">
+        <div class="transition-msg">The fog thins further...</div>
+        <button class="next-btn" onclick="continueBidding()">Continue →</button>
+      </div>
+    `;
+  }
+  if(S.phase==='reveal'){
+    return `
+      <div class="controls" style="text-align:center;">
+        <button class="next-btn" ${S.revealed?'':'disabled'} onclick="goToStandings()">See Final Standings →</button>
+      </div>
+    `;
+  }
+  return '';
+}
+
+function renderLog(){
+  if(S.log.length===0) return '';
+  return `<div class="log">${S.log.map(e=>`<div class="entry">${e.text}</div>`).join('')}</div>`;
+}
+
+function renderGameOver(){
+  const all = [
+    {label:'You', sub:CLASSES[S.classKey].name, gold:S.player.gold, items:S.player.items},
+    ...S.bots.map(b=>({label:b.name, sub:`${b.race} ${b.klass}`, gold:b.gold, items:b.items})),
+  ].map(e=>({...e, net:e.gold + e.items.reduce((s,i)=>s+i.trueValue,0)}))
+   .sort((a,b)=>b.net-a.net);
+
+  const playerRank = all.findIndex(e=>e.label==='You')+1;
+  let msg;
+  if(playerRank===1) msg = "The Auctioneer's Guild bows before you — you are crowned Auction King of Azeroth!";
+  else if(playerRank===2) msg = "A respectable fortune, but the crown eluded you this time.";
+  else if(playerRank===3) msg = "You leave the floor with your coin purse lighter than your pride.";
+  else msg = "The other bidders picked your pockets clean. Better luck next auction.";
+
+  return `
+    <div class="masthead">
+      <div class="eyebrow">The Gavel Falls</div>
+      <h1>Final Standings</h1>
+    </div>
+    <div class="standings">
+      ${all.map((e,i)=>`
+        <div class="standing-row ${i===0?'first':''}">
+          <div class="rank">#${i+1}</div>
+          <div class="who">${e.label} <span style="color:var(--text-dim);font-size:12px;">— ${e.sub}</span></div>
+          <div class="net">${gold(e.net)}g net worth</div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="final-msg">${msg}</div>
+    <div class="final-msg" style="font-size:13px;margin-top:4px;">Your ${gold(netWorth(S.player))}g fortune carries into your next shipment.</div>
+    <button class="submit-btn restart-btn" onclick="S=null;render();">Return to the Auction Floor</button>
+  `;
+}
+
+/* ============================================================
+   MULTIPLAYER (async shared room)
+   ------------------------------------------------------------
+   True real-time multiplayer isn't possible with this storage
+   layer (no push/websockets, no atomic compare-and-swap), so
+   this uses a host-authoritative polling model instead:
+     - Only the room's host ever computes/writes the shared game
+       state (grid, stage progress, resolutions).
+     - Everyone else writes ONLY to their own uniquely-keyed slot
+       each stage (their bid, their curse pick) — two players can
+       never collide on the same key.
+     - All clients poll shared storage every few seconds.
+   NOTE: shared storage is technically readable by anyone in the
+   room, so — like the rest of this trust-based casual game —
+   there's no real server enforcing hidden information. Players
+   just have to not peek.
+   ============================================================ */
+const MP_POLL_MS = 2500;
+const MP_MAX_SEATS = 4;
+const MP_ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I, easy to read aloud
+
+let myId = null;
+let myName = null;
+let identityLoaded = false;
+
+async function loadIdentity(){
+  try{
+    const raw = lsGet('identity');
+    if(raw){
+      const parsed = JSON.parse(raw);
+      myId = parsed.id || null;
+      myName = parsed.name || null;
+    }
+  } catch(e){ /* fresh identity */ }
+  if(!myId) myId = 'p' + Math.random().toString(36).slice(2,10);
+  identityLoaded = true;
+  saveIdentity();
+}
+async function saveIdentity(){
+  try{
+    lsSet('identity', JSON.stringify({id:myId, name:myName}));
+  } catch(e){ /* not persisted this session, not fatal */ }
+}
+
+function mpKey(code, ...parts){ return `mp:${code}:${parts.join(':')}`; }
+
+/* Guards against the (rare but real) case where a player rushes into multiplayer
+   before the async loadIdentity() call has resolved — without this, myId could
+   still be null when a room/join key gets written. */
+function ensureIdentity(){
+  if(!myId) myId = 'p' + Math.random().toString(36).slice(2,10);
+}
+
+/* Shared multiplayer storage now lives in Firebase Realtime Database instead of
+   window.storage (which only exists inside the Claude.ai artifact sandbox). Every
+   other mp* function is untouched — it just calls these same three functions with
+   the same string-in/string-out contract as before. Firebase RTDB keys can't
+   contain '.', '#', '$', '[', ']', but our generated keys (room codes, player ids)
+   never do, so no extra sanitization is needed. Personal (non-shared) storage
+   below uses localStorage instead, since that's the real browser-native
+   equivalent once this is running outside the artifact sandbox. */
+function fbRoot(){ return fbDb ? fbDb.ref('kv') : null; }
+
+async function mpGet(key, shared){
+  if(!shared) return lsGet(key);
+  try{
+    if(!fbDb) return null;
+    const snap = await fbRoot().child(key).once('value');
+    return snap.exists() ? snap.val() : null;
+  } catch(e){ return null; }
+}
+async function mpSet(key, value, shared){
+  if(!shared) return lsSet(key, value);
+  try{
+    if(!fbDb) return false;
+    await fbRoot().child(key).set(value);
+    return true;
+  } catch(e){ return false; }
+}
+async function mpListKeys(prefix, shared){
+  if(!shared) return [];
+  try{
+    if(!fbDb) return [];
+    const snap = await fbRoot().orderByKey().startAt(prefix).endAt(prefix + '\uf8ff').once('value');
+    const keys = [];
+    snap.forEach(child => { keys.push(child.key); });
+    return keys;
+  } catch(e){ return []; }
+}
+
+let MP = null;
+let mpPollTimer = null;
+let mpTickRunning = false;
+
+function mpStopPolling(){
+  if(mpPollTimer){ clearInterval(mpPollTimer); mpPollTimer = null; }
+}
+
+function mpGoMenu(){
+  mpStopPolling();
+  S = null;
+  MP = { screen:'menu', name: myName||'', classKey:'rogue', joinCode:'', error:null };
+  render();
+}
+function mpExitToTitle(){
+  mpStopPolling();
+  MP = null;
+  render();
+}
+function mpGoCreate(){ MP.screen='create'; MP.error=null; render(); }
+function mpGoJoin(){ MP.screen='join'; MP.joinCode=''; MP.error=null; render(); }
+function mpSetField(field, value){
+  MP[field] = value;
+  if(field==='name'){ myName = value; saveIdentity(); }
+  render();
+}
+
+function mpRandomCode(){
+  let c = '';
+  for(let i=0;i<4;i++) c += MP_ROOM_CODE_CHARS[Math.floor(Math.random()*MP_ROOM_CODE_CHARS.length)];
+  return c;
+}
+
+async function mpCreateRoom(){
+  ensureIdentity();
+  if(!MP.name || !MP.name.trim()){ MP.error = 'Enter your name first.'; render(); return; }
+  const code = mpRandomCode();
+  const meta = {
+    code, hostId: myId,
+    players: [{id:myId, name:MP.name.trim(), classKey:MP.classKey, isBot:false}],
+    status:'lobby', maxSeats: MP_MAX_SEATS, createdAt: Date.now(),
+  };
+  await mpSet(mpKey(code,'meta'), JSON.stringify(meta), true);
+  MP = { screen:'lobby', code, isHost:true, name:MP.name.trim(), classKey:MP.classKey, meta,
+         error:null, localSubmittedStage:0, localHint:null, forcedRevealIds:new Set(),
+         lastAppliedEffectStage:0, bidInput:0 };
+  mpStartPolling();
+  render();
+}
+
+async function mpJoinRoom(){
+  ensureIdentity();
+  if(!MP.name || !MP.name.trim()){ MP.error = 'Enter your name first.'; render(); return; }
+  const code = (MP.joinCode||'').trim().toUpperCase();
+  if(!code){ MP.error = 'Enter a room code.'; render(); return; }
+  const raw = await mpGet(mpKey(code,'meta'), true);
+  if(!raw){ MP.error = 'No room found with that code.'; render(); return; }
+  const meta = JSON.parse(raw);
+  if(meta.status!=='lobby'){ MP.error = 'That game has already started.'; render(); return; }
+  if(meta.players.length >= meta.maxSeats && !meta.players.find(p=>p.id===myId)){ MP.error = 'That room is full.'; render(); return; }
+  await mpSet(mpKey(code,'join',myId), JSON.stringify({id:myId, name:MP.name.trim(), classKey:MP.classKey}), true);
+  MP = { screen:'lobby', code, isHost:false, name:MP.name.trim(), classKey:MP.classKey, meta,
+         error:null, localSubmittedStage:0, localHint:null, forcedRevealIds:new Set(),
+         lastAppliedEffectStage:0, bidInput:0 };
+  mpStartPolling();
+  render();
+}
+
+async function mpAddBot(){
+  if(!MP.isHost || MP.meta.players.length >= MP.meta.maxSeats) return;
+  const botCount = MP.meta.players.filter(p=>p.isBot).length;
+  const def = BOT_DEFS[botCount % BOT_DEFS.length];
+  MP.meta.players.push({id:'bot_'+botCount+'_'+Date.now().toString(36), name:def.name, isBot:true, botDef:def});
+  await mpSet(mpKey(MP.code,'meta'), JSON.stringify(MP.meta), true);
+  render();
+}
+async function mpRemoveSeat(id){
+  if(!MP.isHost || id===myId) return;
+  MP.meta.players = MP.meta.players.filter(p=>p.id!==id);
+  await mpSet(mpKey(MP.code,'meta'), JSON.stringify(MP.meta), true);
+  render();
+}
+
+function mpStartPolling(){
+  mpStopPolling();
+  mpPollTick();
+  mpPollTimer = setInterval(mpPollTick, MP_POLL_MS);
+}
+
+async function mpPollTick(){
+  if(!MP || !MP.code || mpTickRunning) return;
+  mpTickRunning = true;
+  try{
+    if(MP.screen==='lobby') await mpPollLobbyTick();
+    else if(MP.screen==='game') await mpPollGameTick();
+  } finally {
+    mpTickRunning = false;
+  }
+}
+
+async function mpPollLobbyTick(){
+  if(MP.isHost){
+    const joinKeys = await mpListKeys(mpKey(MP.code,'join',''), true);
+    let changed = false;
+    for(const k of joinKeys){
+      const raw = await mpGet(k, true);
+      if(!raw) continue;
+      const j = JSON.parse(raw);
+      if(!MP.meta.players.find(p=>p.id===j.id) && MP.meta.players.length < MP.meta.maxSeats){
+        MP.meta.players.push({id:j.id, name:j.name, classKey:j.classKey, isBot:false});
+        changed = true;
+      }
+    }
+    if(changed) await mpSet(mpKey(MP.code,'meta'), JSON.stringify(MP.meta), true);
+  } else {
+    const raw = await mpGet(mpKey(MP.code,'meta'), true);
+    if(raw) MP.meta = JSON.parse(raw);
+  }
+  if(MP.meta.status==='active'){
+    await mpEnterGame();
+    return;
+  }
+  render();
+}
+
+/* Builds the seat list, generates the shared grid, and writes the initial game state.
+   Host-only — this is the one moment a large shared object is written wholesale. */
+async function mpStartGame(){
+  if(!MP.isHost || MP.meta.players.length < 1) return;
+  const seats = MP.meta.players.map(p=>{
+    if(p.isBot){
+      const def = p.botDef || BOT_DEFS[0];
+      return {id:p.id, name:def.name, isBot:true, race:def.race, klass:def.klass, icon:def.icon, personality:def.personality, classKey:null};
+    }
+    return {id:p.id, name:p.name, isBot:false, classKey:p.classKey};
+  });
+
+  const fillFraction = rand(MIN_FILL_FRACTION, MAX_FILL_FRACTION);
+  const targetCells = Math.round(MAX_GRID_CELLS * fillFraction);
+  const gridArea = Math.ceil(targetCells / PACK_DENSITY);
+  const {rows, cols} = chooseGridDims(gridArea);
+  const grid = packGrid(rows, cols, targetCells);
+
+  const setup = { grid, gridRows:rows, gridCols:cols, clue: generateClue(grid), seats, startGold: START_GOLD };
+  await mpSet(mpKey(MP.code,'setup'), JSON.stringify(setup), true);
+
+  const bidFloors = {}; seats.forEach(s=>bidFloors[s.id]=0);
+  const progress = { stage:1, bidFloors, roundResult:null };
+  await mpSet(mpKey(MP.code,'progress'), JSON.stringify(progress), true);
+
+  MP.meta.status = 'active';
+  await mpSet(mpKey(MP.code,'meta'), JSON.stringify(MP.meta), true);
+  MP.setup = setup;
+  MP.progress = progress;
+
+  await mpEnsureBotBids(1, []);
+  await mpEnterGame();
+}
+
+async function mpEnterGame(){
+  if(!MP.setup){
+    const rawSetup = await mpGet(mpKey(MP.code,'setup'), true);
+    if(rawSetup) MP.setup = JSON.parse(rawSetup);
+  }
+  const rawProgress = await mpGet(mpKey(MP.code,'progress'), true);
+  if(rawProgress) MP.progress = JSON.parse(rawProgress);
+  MP.screen = 'game';
+  MP.mySeat = MP.setup.seats.find(s=>s.id===myId);
+  mpApplyStageEffectsIfNeeded();
+  render();
+}
+
+function mpBaselineDepth(item, stage, gridLength){
+  const sched = STAGE_SCHEDULE[stage-1];
+  const revealCount = Math.round(sched.revealFraction * gridLength);
+  if(item.revealRank >= revealCount) return 'hidden';
+  return sched.depth;
+}
+function mpItemDepth(item){
+  if(MP.progress.roundResult) return 'exact';
+  if(MP.forcedRevealIds.has(item.id)) return 'exact';
+  return mpBaselineDepth(item, MP.progress.stage, MP.setup.grid.length);
+}
+function mpLotBaseline(stage){
+  return MP.setup.grid.reduce((s,it)=>{
+    const depth = mpBaselineDepth(it, stage, MP.setup.grid.length);
+    if(depth==='hidden' || depth==='shape') return s + GLOBAL_AVG;
+    if(depth==='rarity' || depth==='name') return s + tierMid(it.tier);
+    return s + it.trueValue;
+  }, 0);
+}
+
+/* Applies this client's class ability for the current stage, once. Rogue/Hunter are purely
+   local (computed from the already-shared grid). Priest/Warlock can only target bot seats in
+   multiplayer — targeting a human's bid would mean silently altering a real player's choice,
+   which isn't fair, so those abilities simply have no effect in an all-human room. */
+async function mpApplyStageEffectsIfNeeded(){
+  const stage = MP.progress.stage;
+  if(MP.lastAppliedEffectStage >= stage) return;
+  MP.lastAppliedEffectStage = stage;
+  const mySeat = MP.mySeat;
+  if(!mySeat || mySeat.isBot || !mySeat.classKey) return;
+  const c = mySeat.classKey;
+  const botSeats = MP.setup.seats.filter(s=>s.isBot);
+
+  if(c==='rogue'){
+    const candidates = MP.setup.grid.filter(it=>!MP.forcedRevealIds.has(it.id));
+    if(candidates.length) MP.forcedRevealIds.add(pick(candidates).id);
+    MP.localHint = `Your keen eye pierces the fog — ${MP.forcedRevealIds.size} item(s) now stand fully revealed to you alone.`;
+  } else if(c==='hunter'){
+    MP.localHint = `The moment you see an item's quality glow, your instincts sketch its value range.`;
+  } else if(c==='priest'){
+    if(botSeats.length===0){ MP.localHint = `No rival bots in this room to read this stage.`; }
+    else {
+      const target = pick(botSeats);
+      MP.localPeekTarget = target.id;
+      MP.localHint = `You reach for ${target.name}'s mind...`;
+      mpTryResolvePeek();
+    }
+  } else if(c==='warlock'){
+    if(botSeats.length===0){ MP.localHint = `No rival bots in this room to curse this stage.`; }
+    else {
+      const target = pick(botSeats);
+      await mpSet(mpKey(MP.code,'curse',stage,myId), JSON.stringify({target:target.id}), true);
+      MP.localHint = `A fel whisper curses ${target.name} — their resolve wavers this stage.`;
+    }
+  }
+  render();
+}
+
+async function mpTryResolvePeek(){
+  if(!MP.localPeekTarget) return;
+  const stage = MP.progress.stage;
+  const raw = await mpGet(mpKey(MP.code,'bid',stage,MP.localPeekTarget), true);
+  if(raw!=null){
+    const targetSeat = MP.setup.seats.find(s=>s.id===MP.localPeekTarget);
+    MP.localHint = `You glimpse ${targetSeat.name}'s mind: right now they intend to bid ${gold(Number(raw))}g.`;
+    render();
+  }
+}
+
+/* Computes and writes any bot bids missing for this stage. Host-only. Reads any curse
+   entries other (human) players wrote for this stage first. */
+async function mpEnsureBotBids(stage, existingBidKeys){
+  const botSeats = MP.setup.seats.filter(s=>s.isBot);
+  if(botSeats.length===0) return;
+  const curseKeys = await mpListKeys(mpKey(MP.code,'curse',stage,''), true);
+  const cursedIds = new Set();
+  for(const k of curseKeys){
+    const raw = await mpGet(k, true);
+    if(raw){ try{ cursedIds.add(JSON.parse(raw).target); }catch(e){} }
+  }
+  const baseline = mpLotBaseline(stage);
+  for(const seat of botSeats){
+    const key = mpKey(MP.code,'bid',stage,seat.id);
+    if(existingBidKeys.includes(key)) continue;
+    const already = await mpGet(key, true);
+    if(already!=null) continue;
+    const prevFloor = MP.progress.bidFloors[seat.id] || 0;
+    let baseVal = baseline * rand(0.9,1.1);
+    let mult;
+    if(seat.personality==='aggressive') mult = rand(0.85,1.25);
+    else if(seat.personality==='cautious') mult = rand(0.45,0.75);
+    else mult = Math.random()<0.3 ? rand(1.1,1.6) : rand(0.3,0.55);
+    let bid = baseVal * mult;
+    if(cursedIds.has(seat.id)) bid *= 0.6;
+    bid = Math.round(Math.min(bid, START_GOLD));
+    bid = Math.max(bid, prevFloor);
+    bid = Math.min(bid, START_GOLD);
+    await mpSet(key, String(Math.max(0,bid)), true);
+  }
+}
+
+function mpCheckEarlyResolution(stage, bids, seatIds){
+  if(stage < EARLY_WIN_MIN_STAGE) return null;
+  const sorted = seatIds.map(id=>({id, bid:bids[id]||0})).sort((a,b)=>b.bid-a.bid);
+  const top = sorted[0], second = sorted[1];
+  if(!top || top.bid < EARLY_WIN_MIN_BID) return null;
+  if(!second || second.bid<=0) return top.id;
+  if(top.bid >= second.bid * (1+EARLY_WIN_MARGIN)) return top.id;
+  return null;
+}
+
+/* Host-only: checks whether all seats have bid for the current stage, and if so, advances
+   the stage or finalizes the auction (with cashback), writing the single authoritative
+   progress update everyone else polls for. */
+async function mpHostCheckResolve(){
+  const stage = MP.progress.stage;
+  const seatIds = MP.setup.seats.map(s=>s.id);
+  const bidKeys = await mpListKeys(mpKey(MP.code,'bid',stage,''), true);
+  await mpEnsureBotBids(stage, bidKeys);
+  const finalBidKeys = await mpListKeys(mpKey(MP.code,'bid',stage,''), true);
+  if(finalBidKeys.length < seatIds.length) return;
+
+  const bids = {};
+  for(const id of seatIds){
+    const raw = await mpGet(mpKey(MP.code,'bid',stage,id), true);
+    bids[id] = raw!=null ? Number(raw) : 0;
+  }
+
+  const earlyWinnerId = mpCheckEarlyResolution(stage, bids, seatIds);
+  if(earlyWinnerId || stage >= STAGE_SCHEDULE.length){
+    await mpHostFinalize(bids, seatIds, earlyWinnerId ? {stage, label:STAGE_SCHEDULE[stage-1].label} : null);
+  } else {
+    const newFloors = {}; seatIds.forEach(id=> newFloors[id]=bids[id]);
+    const progress = { stage: stage+1, bidFloors: newFloors, roundResult:null };
+    await mpEnsureBotBids(stage+1, []); // pre-compute next stage's bot bids for snappy peeks
+    await mpSet(mpKey(MP.code,'progress'), JSON.stringify(progress), true);
+  }
+}
+
+async function mpHostFinalize(bids, seatIds, earlyInfo){
+  let winnerId = seatIds[0], best = bids[seatIds[0]]||0;
+  for(const id of seatIds){
+    if((bids[id]||0) > best){ best = bids[id]; winnerId = id; }
+  }
+  const totalValue = MP.setup.grid.reduce((s,it)=>s+it.trueValue,0);
+  const loserIds = seatIds.filter(id=>id!==winnerId);
+  let bottomLoserId = loserIds[0];
+  loserIds.forEach(id=>{ if((bids[id]||0) < (bids[bottomLoserId]||0)) bottomLoserId = id; });
+  const cashbacks = {};
+  loserIds.forEach(id=>{
+    if(id===bottomLoserId){ cashbacks[id]=0; return; }
+    const accuracy = totalValue>0 ? Math.max(0, 1 - Math.abs((bids[id]||0)-totalValue)/totalValue) : 0;
+    cashbacks[id] = Math.round(CASHBACK_RATE * totalValue * accuracy);
+  });
+  const finalGolds = {};
+  seatIds.forEach(id=>{
+    let g = START_GOLD;
+    if(id===winnerId) g -= best;
+    else g += (cashbacks[id]||0);
+    finalGolds[id] = g;
+  });
+  const upCount = MP.setup.grid.filter(it=>it.twist==='up').length;
+  const downCount = MP.setup.grid.filter(it=>it.twist==='down').length;
+  const roundResult = { winnerId, price:best, totalValue, delta: totalValue-best, count: MP.setup.grid.length,
+                         upCount, downCount, cashbacks, bottomLoserId, finalGolds, bids, earlyInfo };
+  const progress = { stage: MP.progress.stage, bidFloors: MP.progress.bidFloors, roundResult };
+  await mpSet(mpKey(MP.code,'progress'), JSON.stringify(progress), true);
+}
+
+async function mpPollGameTick(){
+  const rawProgress = await mpGet(mpKey(MP.code,'progress'), true);
+  if(rawProgress) MP.progress = JSON.parse(rawProgress);
+  if(MP.isHost && MP.progress && !MP.progress.roundResult) await mpHostCheckResolve();
+  const rawProgress2 = await mpGet(mpKey(MP.code,'progress'), true);
+  if(rawProgress2) MP.progress = JSON.parse(rawProgress2);
+
+  if(MP.progress.roundResult){
+    mpFinalizeMyCareer();
+    MP.screen = 'gameover';
+  } else if(MP.progress.stage > MP.lastAppliedEffectStage){
+    mpApplyStageEffectsIfNeeded();
+  } else if(MP.localPeekTarget){
+    mpTryResolvePeek();
+  }
+  render();
+}
+
+function mpMyGoldNow(){
+  if(MP.progress.roundResult) return MP.progress.roundResult.finalGolds[myId];
+  return START_GOLD;
+}
+
+async function mpSubmitBid(){
+  const stage = MP.progress.stage;
+  const floor = MP.progress.bidFloors[myId] || 0;
+  const amount = Math.max(floor, Math.min(Math.round(MP.bidInput), START_GOLD));
+  await mpSet(mpKey(MP.code,'bid',stage,myId), String(amount), true);
+  MP.localSubmittedStage = stage;
+  MP.localPeekTarget = null;
+  render();
+  await mpPollGameTick();
+}
+
+let mpCareerSaved = false;
+function mpFinalizeMyCareer(){
+  if(mpCareerSaved || !MP.progress.roundResult) return;
+  mpCareerSaved = true;
+  const myGold = MP.progress.roundResult.finalGolds[myId];
+  careerData = { carryoverGold: myGold, lastGameAverage: myGold, gamesPlayed: (careerData?careerData.gamesPlayed:0)+1 };
+  saveCareer();
+}
+
+function mpUpdateBidInput(v){
+  const floor = MP.progress.bidFloors[myId] || 0;
+  MP.bidInput = Math.max(floor, Math.min(Number(v)||0, START_GOLD));
+  render();
+}
+function mpSetBidPct(pct){
+  const floor = MP.progress.bidFloors[myId] || 0;
+  MP.bidInput = Math.max(floor, Math.min(START_GOLD, Math.round(START_GOLD*pct)));
+  render();
+}
+
+/* ---------- Multiplayer rendering ---------- */
+function mpRender(){
+  const app = document.getElementById('app');
+  if(!MP){ app.innerHTML = renderIntro(); return; }
+  let html = '';
+  if(MP.screen==='menu') html = mpRenderMenu();
+  else if(MP.screen==='create') html = mpRenderCreateForm();
+  else if(MP.screen==='join') html = mpRenderJoinForm();
+  else if(MP.screen==='lobby') html = mpRenderLobby();
+  else if(MP.screen==='game') html = mpRenderGame();
+  else if(MP.screen==='gameover') html = mpRenderGameOver();
+  app.innerHTML = html;
+  requestAnimationFrame(squareGridCells);
+}
+
+function mpRenderMenu(){
+  return `
+    <div class="masthead">
+      <div class="eyebrow">Ironforge Auction House</div>
+      <h1>Play with Friends</h1>
+      <div class="sub">Async shared rooms — a few seconds of lag between moves, not true real-time.</div>
+    </div>
+    <p style="text-align:center;color:var(--text-dim);max-width:560px;margin:0 auto 18px;">
+      Create a room and share the code, or join one a friend made. Rooms hold up to ${MP_MAX_SEATS} —
+      leave empty seats and the host can fill them with AI bidders. Heads up: this uses simple shared
+      storage, not a real game server, so it trusts everyone not to go digging through it.
+    </p>
+    <div class="mp-menu-row">
+      <button class="mp-big-btn" onclick="mpGoCreate()">🏛️ Create a Room</button>
+      <button class="mp-big-btn" onclick="mpGoJoin()">🔑 Join a Room</button>
+    </div>
+    <button class="mp-back-btn" onclick="mpExitToTitle()">← Back to title</button>
+  `;
+}
+
+function mpRenderNameClassFields(){
+  return `
+    <div class="mp-field">
+      <label>Your name</label>
+      <input type="text" maxlength="18" value="${MP.name||''}" placeholder="Enter a name" oninput="mpSetField('name', this.value)">
+    </div>
+    <div class="mp-field">
+      <label>Your class</label>
+      <div class="mp-class-picker">
+        ${Object.values(CLASSES).map(c=>`
+          <button class="mp-class-chip ${MP.classKey===c.key?'active':''}" onclick="mpSetField('classKey','${c.key}')">${c.icon} ${c.name}</button>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function mpRenderCreateForm(){
+  return `
+    <div class="masthead"><h1>Create a Room</h1></div>
+    <div class="mp-form">
+      ${mpRenderNameClassFields()}
+      ${MP.error?`<div class="mp-error">${MP.error}</div>`:''}
+      <button class="submit-btn" onclick="mpCreateRoom()">Create Room</button>
+      <button class="mp-back-btn" onclick="mpGoMenu()">← Back</button>
+    </div>
+  `;
+}
+
+function mpRenderJoinForm(){
+  return `
+    <div class="masthead"><h1>Join a Room</h1></div>
+    <div class="mp-form">
+      ${mpRenderNameClassFields()}
+      <div class="mp-field">
+        <label>Room code</label>
+        <input type="text" maxlength="4" style="text-transform:uppercase;letter-spacing:.2em;font-family:'JetBrains Mono',monospace;" value="${MP.joinCode||''}" placeholder="ABCD" oninput="mpSetField('joinCode', this.value)">
+      </div>
+      ${MP.error?`<div class="mp-error">${MP.error}</div>`:''}
+      <button class="submit-btn" onclick="mpJoinRoom()">Join Room</button>
+      <button class="mp-back-btn" onclick="mpGoMenu()">← Back</button>
+    </div>
+  `;
+}
+
+function mpRenderLobby(){
+  const players = MP.meta.players;
+  const seatsHtml = Array.from({length:MP.meta.maxSeats}).map((_,i)=>{
+    const p = players[i];
+    if(!p) return `<div class="mp-seat empty">Empty seat</div>`;
+    const cls = p.isBot ? null : Object.values(CLASSES).find(c=>c.key===p.classKey);
+    return `
+      <div class="mp-seat ${p.isBot?'bot':''}">
+        <span>${p.isBot ? (p.botDef?p.botDef.icon:'🤖') : (cls?cls.icon:'🛡️')} ${p.name}${p.id===MP.meta.hostId?' (host)':''}</span>
+        ${MP.isHost && p.id!==myId ? `<button class="mp-remove-btn" onclick="mpRemoveSeat('${p.id}')">✕</button>` : ''}
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div class="masthead">
+      <h1>Room ${MP.code}</h1>
+      <div class="sub">Share this code with friends to join.</div>
+    </div>
+    <div class="mp-seats">${seatsHtml}</div>
+    ${MP.isHost ? `
+      <div class="mp-host-controls">
+        ${players.length < MP.meta.maxSeats ? `<button class="mp-quick-btn" onclick="mpAddBot()">+ Add Bot</button>` : ''}
+        <button class="submit-btn" onclick="mpStartGame()">Start Game</button>
+      </div>
+    ` : `<p style="text-align:center;color:var(--text-dim);">Waiting for the host to start...</p>`}
+    <button class="mp-back-btn" onclick="mpExitToTitle()">← Leave room</button>
+  `;
+}
+
+function mpRenderGame(){
+  const stage = MP.progress.stage;
+  const stageInfo = STAGE_SCHEDULE[stage-1];
+  const grid = MP.setup.grid;
+  const seats = MP.setup.seats;
+  const iSubmitted = MP.localSubmittedStage >= stage;
+  const floor = MP.progress.bidFloors[myId] || 0;
+
+  const counts = {}; TIERS.forEach(t=>counts[t.key]=0); let unknown=0;
+  grid.forEach(it=>{ const d=mpItemDepth(it); if(d==='rarity'||d==='name'||d==='value'||d==='exact') counts[it.tier]++; else unknown++; });
+  const legend = TIERS.filter(t=>counts[t.key]>0).map(t=>`<span class="chip"><span class="dot" style="background:${t.color}"></span>${t.label} &times;${counts[t.key]}</span>`).join('')
+    + (unknown>0?`<span class="chip"><span class="dot" style="background:var(--border-bright)"></span>Unknown &times;${unknown}</span>`:'');
+
+  const cellsHtml = grid.map(it=>{
+    const depth = mpItemDepth(it);
+    const big = it.w*it.h>=4, showText = it.w*it.h>=2;
+    const cellColor = (depth==='rarity'||depth==='name'||depth==='value'||depth==='exact') ? it.tierColor : 'var(--border-bright)';
+    let inner = '', title='Hidden beneath the fog.', cornerDot='';
+    if(depth==='shape'){ inner = `<div class="mini-icon">${iconSVG(it.type,'var(--text-dim)')}</div>`; title='A shape glimpsed through the mist — quality unknown.'; }
+    else if(depth!=='hidden'){
+      inner = `<div class="mini-icon">${iconSVG(it.type, it.tierColor)}</div>`;
+      if(!showText) cornerDot = `<div class="tier-dot"></div>`;
+      if(depth==='exact'){
+        let label=''; if(big) label+=`<div class="cell-name">${it.name}</div>`; if(showText) label+=`<div class="cell-value">${gold(it.trueValue)}g</div>`;
+        if(label) inner += `<div class="cell-label">${label}</div>`;
+        title = `${it.name} (${it.tierLabel}, ${it.era}) — ${gold(it.trueValue)}g`;
+      } else if(depth==='value'){
+        const lo=Math.round(it.trueValue*0.8), hi=Math.round(it.trueValue*1.2);
+        let label=''; if(big) label+=`<div class="cell-name">${it.name}</div>`; if(showText) label+=`<div class="cell-hint">${gold(lo)}-${gold(hi)}g?</div>`;
+        if(label) inner += `<div class="cell-label">${label}</div>`;
+        title = `${it.name} (${it.tierLabel}) — roughly ${gold(lo)}-${gold(hi)}g.`;
+      } else if(depth==='name'){
+        if(big) inner += `<div class="cell-label"><div class="cell-name">${it.name}</div></div>`;
+        title = `${it.name} (${it.tierLabel}) — true worth unknown.`;
+      } else if(depth==='rarity'){
+        title = `${it.tierLabel} quality — identity unknown.`;
+      }
+    }
+    const fogClass = depth==='hidden' ? 'fog hidden-mist' : 'fog';
+    return `<div class="lot-cell" title="${title}" style="--cell-color:${cellColor}; grid-column:${it.col+1} / span ${it.w}; grid-row:${it.row+1} / span ${it.h};">${inner}${cornerDot}<div class="${fogClass}" style="--fog-op:${fogOpacity(depth)}"></div></div>`;
+  }).join('');
+
+  const bidderCards = seats.map(seat=>{
+    const submitted = !!MP.progress.__hasBid; // not used directly; waiting text below is generic
+    const isMe = seat.id===myId;
+    return `
+      <div class="bidder-card ${isMe?'me':''}">
+        <div class="icon">${seat.isBot?seat.icon:(CLASSES[seat.classKey]?CLASSES[seat.classKey].icon:'🛡️')}</div>
+        <div class="name">${isMe?'You':seat.name}</div>
+        <div class="role">${seat.isBot?`${seat.race} ${seat.klass}`:(CLASSES[seat.classKey]?CLASSES[seat.classKey].name:'')}</div>
+        <div class="bid-state">${isMe ? (iSubmitted?'Bid locked in':'Awaiting your bid') : (seat.isBot?'AI bidder':'Sealed')}</div>
+      </div>
+    `;
+  }).join('');
+
+  const hintHtml = MP.localHint ? `<div class="hint-box">${MP.localHint}</div>` : '';
+  const floorNote = floor>0 ? `<div class="bid-floor-note">🔒 Locked in ${gold(floor)}g last stage — you can raise your bid, but not lower it.</div>` : '';
+  const earlyWinNote = stage >= EARLY_WIN_MIN_STAGE ? `<div class="early-win-note">⚡ A dominant bid from here on may end the auction on the spot — for anyone.</div>` : '';
+
+  const controlsHtml = iSubmitted ? `
+    <div class="controls" style="text-align:center;">
+      <div class="transition-msg">Waiting on the rest of the table to lock in their bids...</div>
+    </div>
+  ` : `
+    <div class="controls">
+      <div class="bid-panel">
+        <div class="bid-panel-label">Your bid for this shipment</div>
+        ${earlyWinNote}
+        <div class="bid-readout">
+          <span class="coin">🪙</span>
+          <input type="number" class="bid-amount-input" min="${floor}" max="${START_GOLD}" value="${MP.bidInput}" oninput="mpUpdateBidInput(this.value)">
+          <span class="bid-suffix">g</span>
+        </div>
+        <div class="bid-of-max">of ${gold(START_GOLD)}g available</div>
+        ${floorNote}
+        <div class="bid-quick-row">
+          <button class="bid-quick-btn" onclick="mpSetBidPct(0.1)">10%</button>
+          <button class="bid-quick-btn" onclick="mpSetBidPct(0.25)">25%</button>
+          <button class="bid-quick-btn" onclick="mpSetBidPct(0.5)">50%</button>
+          <button class="bid-quick-btn" onclick="mpSetBidPct(0.75)">75%</button>
+          <button class="bid-quick-btn all-in" onclick="mpSetBidPct(1)">All In</button>
+        </div>
+        <button class="bid-submit-btn" onclick="mpSubmitBid()">🔨 Lock In Bid — ${stageInfo.label}</button>
+      </div>
+    </div>
+  `;
+
+  return `
+    <div class="topbar">
+      <span class="topbar-title">⚜ Room ${MP.code}</span>
+      <span class="topbar-stat"><b>${stage}/${STAGE_SCHEDULE.length}</b> Stage</span>
+      <span class="topbar-stat">🪙 <b>${gold(START_GOLD)}g</b></span>
+    </div>
+    <div class="stage-wrap">
+      <div class="round-tag">Stage ${stage} of ${STAGE_SCHEDULE.length}</div>
+      <div class="stage-name">${stageInfo.label}</div>
+      <div class="clue">"${MP.setup.clue}"</div>
+      <div class="tier-legend">${legend}</div>
+      ${hintHtml}
+      <div id="lotGrid" class="lot-grid" style="grid-template-columns:repeat(${MP.setup.gridCols},1fr);">${cellsHtml}</div>
+      <div class="lot-summary"><span>${grid.length} items in this lot</span></div>
+    </div>
+    <div class="bidders-row">${bidderCards}</div>
+    ${controlsHtml}
+  `;
+}
+
+function mpRenderGameOver(){
+  const r = MP.progress.roundResult;
+  const seats = MP.setup.seats;
+  const standings = seats.map(seat=>({
+    label: seat.id===myId?'You':seat.name,
+    sub: seat.isBot ? `${seat.race} ${seat.klass}` : (CLASSES[seat.classKey]?CLASSES[seat.classKey].name:''),
+    net: r.finalGolds[seat.id],
+    isMe: seat.id===myId,
+  })).sort((a,b)=>b.net-a.net);
+  const winnerSeat = seats.find(s=>s.id===r.winnerId);
+  const myRank = standings.findIndex(s=>s.isMe)+1;
+  let msg;
+  if(myRank===1) msg = "The Auctioneer's Guild bows before you — you are crowned Auction King of Azeroth!";
+  else if(myRank===2) msg = "A respectable fortune, but the crown eluded you this time.";
+  else msg = "The other bidders picked your pockets clean. Better luck next auction.";
+
+  return `
+    <div class="masthead">
+      <div class="eyebrow">The Gavel Falls</div>
+      <h1>Final Standings</h1>
+    </div>
+    ${r.earlyInfo ? `<div class="early-win-banner" style="text-align:center;">⚡ GAVEL DOWN — ${r.earlyInfo.label} ⚡</div>` : ''}
+    <div class="result-banner">${winnerSeat.id===myId?'You':winnerSeat.name} won the shipment for ${gold(r.price)}g — true worth ${gold(r.totalValue)}g.</div>
+    <div class="standings">
+      ${standings.map((e,i)=>`
+        <div class="standing-row ${i===0?'first':''}">
+          <div class="rank">#${i+1}</div>
+          <div class="who">${e.label} <span style="color:var(--text-dim);font-size:12px;">— ${e.sub}</span></div>
+          <div class="net">${gold(e.net)}g net worth</div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="final-msg">${msg}</div>
+    <button class="submit-btn restart-btn" onclick="mpExitToTitle();">Return to the Auction Floor</button>
+  `;
+}
+
+function mpDebugState(){ return {MP, myId, myName, S, careerData}; }
+
+render();
+loadCareer();
+loadIdentity();
+</script>
+</body>
+</html>
