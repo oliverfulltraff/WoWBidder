@@ -898,11 +898,13 @@ function bidRiskInfo(pct){
 /* ============ RENDER ============ */
 function squareGridCells(){
   const el = document.getElementById('lotGrid');
-  if(!el || !S) return;
+  if(!el) return;
+  const cols = S ? S.gridCols : (MP && MP.setup ? MP.setup.gridCols : null);
+  if(!cols) return;
   const gapPx = 4;
   const w = el.clientWidth;
   if(!w) return;
-  const cellPx = Math.max(20, Math.floor((w - (S.gridCols-1)*gapPx) / S.gridCols));
+  const cellPx = Math.max(20, Math.floor((w - (cols-1)*gapPx) / cols));
   el.style.gridAutoRows = cellPx + 'px';
 }
 
@@ -1314,6 +1316,7 @@ function renderGameOver(){
    ============================================================ */
 const MP_POLL_MS = 2500;
 const MP_MAX_SEATS = 4;
+const MP_HOST_TIMEOUT_MS = MP_POLL_MS * 3; // ~7.5s of silence before a stand-in host takes over
 const MP_ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I, easy to read aloud
 
 let myId = null;
@@ -1402,6 +1405,7 @@ function mpGoMenu(){
 function mpExitToTitle(){
   mpStopPolling();
   MP = null;
+  lsSet('currentRoom', '');
   render();
 }
 function mpGoCreate(){ MP.screen='create'; MP.error=null; render(); }
@@ -1439,6 +1443,7 @@ async function mpCreateRoom(){
     status:'lobby', maxSeats: MP_MAX_SEATS, createdAt: Date.now(),
   };
   await mpSet(mpKey(code,'meta'), JSON.stringify(meta), true);
+  lsSet('currentRoom', code);
   MP = { screen:'lobby', code, isHost:true, name:MP.name.trim(), classKey:MP.classKey, meta,
          error:null, localSubmittedStage:0, localHint:null, forcedRevealIds:new Set(),
          lastAppliedEffectStage:0, bidInput:0 };
@@ -1457,6 +1462,7 @@ async function mpJoinRoom(){
   if(meta.status!=='lobby'){ MP.error = 'That game has already started.'; render(); return; }
   if(meta.players.length >= meta.maxSeats && !meta.players.find(p=>p.id===myId)){ MP.error = 'That room is full.'; render(); return; }
   await mpSet(mpKey(code,'join',myId), JSON.stringify({id:myId, name:MP.name.trim(), classKey:MP.classKey}), true);
+  lsSet('currentRoom', code);
   MP = { screen:'lobby', code, isHost:false, name:MP.name.trim(), classKey:MP.classKey, meta,
          error:null, localSubmittedStage:0, localHint:null, forcedRevealIds:new Set(),
          lastAppliedEffectStage:0, bidInput:0 };
@@ -1485,10 +1491,52 @@ function mpStartPolling(){
   mpPollTimer = setInterval(mpPollTick, MP_POLL_MS);
 }
 
+/* Every client (host or not) writes its own presence timestamp each tick, so
+   others can tell it's still around. */
+async function mpHeartbeat(){
+  await mpSet(mpKey(MP.code,'presence',myId), String(Date.now()), true);
+}
+
+/* If the current host hasn't been heard from in a while, whoever's still around
+   deterministically picks the lowest-id fresh human seat to take over — every
+   client computes the same answer independently, so even if several notice the
+   stale host at once, they all agree on who the new host is instead of fighting
+   over it. */
+async function mpMaybePromoteHost(){
+  const rawMeta = await mpGet(mpKey(MP.code,'meta'), true);
+  if(!rawMeta) return;
+  const meta = JSON.parse(rawMeta);
+  MP.meta = meta;
+  if(meta.hostId === myId){ MP.isHost = true; return; }
+  MP.isHost = false;
+
+  const rawHostPresence = await mpGet(mpKey(MP.code,'presence',meta.hostId), true);
+  const hostLastSeen = rawHostPresence ? Number(rawHostPresence) : 0;
+  if(Date.now() - hostLastSeen < MP_HOST_TIMEOUT_MS) return; // host is still alive
+
+  const humanSeats = (MP.setup ? MP.setup.seats : meta.players).filter(function(s){ return !s.isBot; });
+  const candidates = [];
+  for(const seat of humanSeats){
+    const raw = await mpGet(mpKey(MP.code,'presence',seat.id), true);
+    const lastSeen = raw ? Number(raw) : 0;
+    if(Date.now() - lastSeen < MP_HOST_TIMEOUT_MS) candidates.push(seat.id);
+  }
+  if(candidates.length===0) return; // nobody detectably alive — nothing we can do
+  candidates.sort();
+  if(candidates[0] === myId){
+    meta.hostId = myId;
+    await mpSet(mpKey(MP.code,'meta'), JSON.stringify(meta), true);
+    MP.isHost = true;
+    MP.meta = meta;
+  }
+}
+
 async function mpPollTick(){
   if(!MP || !MP.code || mpTickRunning) return;
   mpTickRunning = true;
   try{
+    await mpHeartbeat();
+    await mpMaybePromoteHost();
     if(MP.screen==='lobby') await mpPollLobbyTick();
     else if(MP.screen==='game') await mpPollGameTick();
   } finally {
@@ -1543,7 +1591,7 @@ async function mpStartGame(){
   await mpSet(mpKey(MP.code,'setup'), JSON.stringify(setup), true);
 
   const bidFloors = {}; seats.forEach(s=>bidFloors[s.id]=0);
-  const progress = { stage:1, bidFloors, roundResult:null };
+  const progress = { stage:1, bidFloors, roundResult:null, bidHistory:[] };
   await mpSet(mpKey(MP.code,'progress'), JSON.stringify(progress), true);
 
   MP.meta.status = 'active';
@@ -1562,9 +1610,16 @@ async function mpEnterGame(){
   }
   const rawProgress = await mpGet(mpKey(MP.code,'progress'), true);
   if(rawProgress) MP.progress = JSON.parse(rawProgress);
-  MP.screen = 'game';
   MP.mySeat = MP.setup.seats.find(s=>s.id===myId);
-  mpApplyStageEffectsIfNeeded();
+  if(MP.progress.roundResult){
+    MP.screen = 'gameover';
+  } else {
+    MP.screen = 'game';
+    // resume correctly if we already have a bid in for the current stage (e.g. after a reconnect)
+    const rawBid = await mpGet(mpKey(MP.code,'bid',MP.progress.stage,myId), true);
+    if(rawBid!=null) MP.localSubmittedStage = MP.progress.stage;
+  }
+  if(MP.screen==='game') mpApplyStageEffectsIfNeeded();
   render();
 }
 
@@ -1697,17 +1752,19 @@ async function mpHostCheckResolve(){
   }
 
   const earlyWinnerId = mpCheckEarlyResolution(stage, bids, seatIds);
+  const historyEntry = {stage, label:STAGE_SCHEDULE[stage-1].label, bids};
+  const historySoFar = [...(MP.progress.bidHistory||[]), historyEntry];
   if(earlyWinnerId || stage >= STAGE_SCHEDULE.length){
-    await mpHostFinalize(bids, seatIds, earlyWinnerId ? {stage, label:STAGE_SCHEDULE[stage-1].label} : null);
+    await mpHostFinalize(bids, seatIds, earlyWinnerId ? {stage, label:STAGE_SCHEDULE[stage-1].label} : null, historySoFar);
   } else {
     const newFloors = {}; seatIds.forEach(id=> newFloors[id]=bids[id]);
-    const progress = { stage: stage+1, bidFloors: newFloors, roundResult:null };
+    const progress = { stage: stage+1, bidFloors: newFloors, roundResult:null, bidHistory: historySoFar };
     await mpEnsureBotBids(stage+1, []); // pre-compute next stage's bot bids for snappy peeks
     await mpSet(mpKey(MP.code,'progress'), JSON.stringify(progress), true);
   }
 }
 
-async function mpHostFinalize(bids, seatIds, earlyInfo){
+async function mpHostFinalize(bids, seatIds, earlyInfo, historySoFar){
   let winnerId = seatIds[0], best = bids[seatIds[0]]||0;
   for(const id of seatIds){
     if((bids[id]||0) > best){ best = bids[id]; winnerId = id; }
@@ -1733,7 +1790,7 @@ async function mpHostFinalize(bids, seatIds, earlyInfo){
   const downCount = MP.setup.grid.filter(it=>it.twist==='down').length;
   const roundResult = { winnerId, price:best, totalValue, delta: totalValue-best, count: MP.setup.grid.length,
                          upCount, downCount, cashbacks, bottomLoserId, finalGolds, bids, earlyInfo };
-  const progress = { stage: MP.progress.stage, bidFloors: MP.progress.bidFloors, roundResult };
+  const progress = { stage: MP.progress.stage, bidFloors: MP.progress.bidFloors, roundResult, bidHistory: historySoFar||MP.progress.bidHistory||[] };
   await mpSet(mpKey(MP.code,'progress'), JSON.stringify(progress), true);
 }
 
@@ -1901,6 +1958,25 @@ function mpRenderLobby(){
   `;
 }
 
+function mpRenderBidHistory(){
+  const history = MP.progress.bidHistory;
+  if(!history || history.length===0) return '';
+  const seats = MP.setup.seats;
+  const header = seats.map(s=>`<th>${s.id===myId?'You':s.name.split(' ')[0]}</th>`).join('');
+  const rows = history.map(entry=>{
+    const all = seats.map(s=>entry.bids[s.id]||0);
+    const max = Math.max(...all);
+    const cell = (v, isMe)=> `<td class="${v===max?'leader':''} ${isMe?'me-col':''}">${gold(v)}g${v===max?' 👑':''}</td>`;
+    return `<tr><td class="stage-col">${entry.label}</td>${seats.map(s=>cell(entry.bids[s.id]||0, s.id===myId)).join('')}</tr>`;
+  }).join('');
+  return `
+    <div class="bid-history">
+      <div class="bid-history-title">Bidding So Far</div>
+      <table><thead><tr><th>Stage</th>${header}</tr></thead><tbody>${rows}</tbody></table>
+    </div>
+  `;
+}
+
 function mpRenderGame(){
   const stage = MP.progress.stage;
   const stageInfo = STAGE_SCHEDULE[stage-1];
@@ -1944,7 +2020,6 @@ function mpRenderGame(){
   }).join('');
 
   const bidderCards = seats.map(seat=>{
-    const submitted = !!MP.progress.__hasBid; // not used directly; waiting text below is generic
     const isMe = seat.id===myId;
     return `
       <div class="bidder-card ${isMe?'me':''}">
@@ -2004,6 +2079,7 @@ function mpRenderGame(){
       <div class="lot-summary"><span>${grid.length} items in this lot</span></div>
     </div>
     <div class="bidders-row">${bidderCards}</div>
+    ${mpRenderBidHistory()}
     ${controlsHtml}
   `;
 }
@@ -2047,9 +2123,31 @@ function mpRenderGameOver(){
 
 function mpDebugState(){ return {MP, myId, myName, S, careerData}; }
 
+/* If the page reloads mid-room (refresh, tab close/reopen), pick up where you left
+   off instead of losing your seat. Only runs if nothing else has already put the
+   player into a room this session. */
+let mpRejoinAttempted = false;
+async function mpTryAutoRejoin(){
+  if(MP || mpRejoinAttempted) return;
+  mpRejoinAttempted = true;
+  const code = lsGet('currentRoom');
+  if(!code) return;
+  const rawMeta = await mpGet(mpKey(code,'meta'), true);
+  if(!rawMeta){ lsSet('currentRoom',''); return; }
+  const meta = JSON.parse(rawMeta);
+  const mySeat = meta.players.find(function(p){ return p.id===myId; });
+  if(!mySeat){ lsSet('currentRoom',''); return; }
+  MP = { screen:'lobby', code, isHost: meta.hostId===myId, name:mySeat.name, classKey:mySeat.classKey, meta,
+         error:null, localSubmittedStage:0, localHint:null, forcedRevealIds:new Set(),
+         lastAppliedEffectStage:0, bidInput:0 };
+  mpStartPolling();
+  if(meta.status==='active') await mpEnterGame();
+  render();
+}
+
 render();
 loadCareer();
-loadIdentity();
+loadIdentity().then(function(){ mpTryAutoRejoin(); });
 </script>
 </body>
 </html>
